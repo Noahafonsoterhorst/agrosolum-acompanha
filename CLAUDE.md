@@ -17,6 +17,8 @@ Página estática instalável (PWA), publicada pelo GitHub Pages a partir da rai
 | Caminho | O que é |
 | --- | --- |
 | `index.html` | **O app inteiro** (HTML, CSS e JS em um arquivo). É a fonte: edite aqui. |
+| `painel.html` | **Painel do produtor** (somente leitura, login próprio). Página separada, mesma identidade visual. |
+| `icons/logo-agrosolum.png` | Logomarca usada no painel. |
 | `sw.js` | Service worker **gerado** por `_fonte/publicar.py`. Não edite à mão. |
 | `_fonte/sw.template.js` | Modelo do service worker (estratégias de cache). |
 | `_fonte/publicar.py` | Calcula a versão do cache pelo conteúdo e gera `sw.js`. |
@@ -26,6 +28,7 @@ Página estática instalável (PWA), publicada pelo GitHub Pages a partir da rai
 | `_fonte/agrofit/build_agrofit.py` | Regera `agrofit.json` a partir do CSV oficial do MAPA. |
 | `_fonte/supabase/*.sql` | Migrações do banco, em ordem numérica. |
 | `_fonte/teste/teste.js` | Teste de ponta a ponta com Playwright e Supabase simulado. |
+| `_fonte/teste/teste_painel.js` | Teste do painel do cliente (mesmo servidor, Supabase simulado). |
 
 ## Como alterar e publicar
 
@@ -44,7 +47,10 @@ O ambiente do Claude **não alcança** `*.supabase.co` nem `github.io` pela rede
 ```bash
 python3 -m http.server 8765 &        # na raiz do repositório
 NODE_PATH=$(npm root -g) node _fonte/teste/teste.js
+NODE_PATH=$(npm root -g) node _fonte/teste/teste_painel.js   # ao mexer no painel ou na tela Clientes
 ```
+
+O Playwright e o Chromium já estão instalados no computador do Rafael (`npm i -g playwright`, `npx playwright install chromium`).
 
 O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra uma visita sem sinal, reabre de novo e devolve o sinal. O resultado esperado é a visita no banco simulado, "Tudo enviado" e `erros: []`. Ao mudar a sincronização, o login ou o service worker, rode sempre.
 
@@ -64,6 +70,11 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 - `sync()` (da fila) envia os pendentes em ordem e para no primeiro erro de rede. Visitas sobem as fotos primeiro para o bucket.
 - A interface usa `allTalhoes()`, `allVisitas()` e `allApl()`, que juntam o servidor com a fila, para mostrar o que ainda não foi enviado.
 
+### Painel do cliente
+- `painel.html`: login (mesma chave de sessão `acomp-auth` do app), lista de talhões com situação, estádio e próxima visita; detalhe com visitas (itens, observações, recomendações, fotos) e aplicações. Guarda a última consulta em `localStorage["acomp-painel:…"]` e abre sem sinal. `painel.html?ver=Produtor` é a prévia do agrônomo.
+- No app: cartão "Painel do cliente" no fim de Talhões abre a tela `clientes` (precisa de sinal). Liga e-mail a produtor, copia o convite (link + e-mail; a senha o Rafael passa à parte), abre a prévia e remove acesso.
+- O service worker guarda `index.html` e `painel.html` em chaves separadas: uma tela nunca substitui a outra na cópia sem sinal.
+
 ### Backup (bloco "Cópia de segurança" em `index.html`)
 - Cartão no fim da tela Talhões (`cardBackup()`), visível quando há talhão. O botão fica destacado se a última cópia tem 7 dias ou mais (`aa:ultimoBackup`).
 - `exportarBackup()` lê só do celular (espelho + fila), então funciona sem sinal. No celular abre o compartilhamento (`navigator.share`); sem ele, baixa o arquivo.
@@ -75,6 +86,11 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
   - Coleções permitidas: `talhoes`, `visitas`, `aplicacoes`, `referencias`.
   - `updated_at` é preenchido por gatilho com `clock_timestamp()`.
 - **RLS:** cada linha pertence a `auth.uid()`, e o e-mail precisa estar em `acomp_priv.permitidos`. Hoje estão liberados `rafaelrosaterhorst02@gmail.com` e `rafael_terhorst@hotmail.com`.
+- **Painel do cliente** (`_fonte/supabase/002_painel_cliente.sql`):
+  - `acomp_priv.clientes(owner, email, produtor)`: o e-mail do cliente vê os talhões cujo `produtor` bate com o nome (sem diferença de maiúsculas e espaços: `acomp_priv.norm`). Sem políticas: só as funções leem.
+  - Funções (SECURITY DEFINER, conferem a permissão por dentro; o aviso do `get_advisors` sobre elas é esperado): `acomp_clientes_listar()`, `acomp_cliente_salvar(email, produtor)`, `acomp_cliente_remover(email, produtor)` só para quem está em `permitidos`; `acomp_painel(p_produtor default null)` devolve `{gerado, produtores, talhoes, visitas, aplicacoes}` do cliente logado, sem `perimetro` e sem `pontos`. Com `p_produtor`, só o agrônomo: é a prévia.
+  - O cliente **não** lê `acomp_docs` (RLS exige `permitidos`). Fotos aparecem pelo link assinado já guardado na visita.
+  - O login do cliente é criado pelo Rafael no painel do Supabase (Authentication › Users › Add user, Auto Confirm). O envio de e-mail gratuito do Supabase não chega a clientes, por isso não há "criar conta" nem link mágico no painel.
 - **Fotos:** bucket privado `acomp-fotos`, uma pasta por usuário (`<uid>/arquivo.jpg`), com link assinado de 10 anos guardado no registro.
 - **Não mexa** em `public.membros`, `public.arquivos` nem `public.webhook_eventos`: são de outro sistema do mesmo projeto.
 - Mudança no banco vira um arquivo novo em `_fonte/supabase/` (ex.: `002_...sql`), aplicado com `apply_migration`. Depois rode `get_advisors` (security).
@@ -116,7 +132,6 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 ## Fora do escopo desta versão (ideias combinadas)
 
 - Curva de satélite (NDVI/NDRE): continua no Claude, pela ClaudIA Geo, que não tem acesso externo.
-- Painel do cliente com login: hoje os painéis são páginas geradas pelo Claude, uma por produtor.
 - Importar (restaurar) um arquivo de backup no app.
 - Empacotar para a Play Store.
 

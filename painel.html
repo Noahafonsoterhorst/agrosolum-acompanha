@@ -1,0 +1,240 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Painel do produtor · AgroSolum</title>
+<meta name="theme-color" content="#2f6b3a">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Painel do produtor (somente leitura). Mesma identidade do app de campo: faixa branca com a logomarca, barra verde, cartões com faixa de situação. */
+:root{
+  --bg:#f3f5f1; --surface:#ffffff; --sunk:#e8ece5; --line:#d3dacd;
+  --fg:#1c241d; --muted:#5d6a5e; --accent:#2f6b3a; --accent-fg:#ffffff; --straw:#c9a227;
+  --ok:#2e7d46; --ok-bg:#e1f1e5; --warn:#a87400; --warn-bg:#fbf0d4; --bad:#b3261e; --bad-bg:#f8e0dd; --na:#7b857c; --na-bg:#eceeea;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#121713; --surface:#1a211b; --sunk:#222b23; --line:#334036;
+  --fg:#e5ebe4; --muted:#9aa89b; --accent:#6fb57c; --accent-fg:#0e1a10; --straw:#e0bf55;
+  --ok:#7ccc92; --ok-bg:#1c3324; --warn:#e7b649; --warn-bg:#3a2f14; --bad:#f08a80; --bad-bg:#3d1d1a; --na:#9aa49b; --na-bg:#262d27; color-scheme:dark}}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+img{max-width:100%}[hidden]{display:none!important}
+.logo{background:#fff;padding:10px 16px;display:flex;justify-content:center;border-bottom:1px solid var(--line)}
+.logo img{height:44px;width:auto}
+.top{position:sticky;top:0;z-index:5;background:var(--accent);color:var(--accent-fg);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.top .in{max-width:760px;margin:0 auto;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-family:var(--display);font-weight:700;font-size:1.4rem;letter-spacing:.02em;margin:0;text-transform:uppercase}
+.top small{font-size:.8rem;opacity:.9}
+.top button{all:unset;cursor:pointer;font-family:var(--mono);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.18)}
+main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+h2{font-family:var(--display);font-weight:600;font-size:1.35rem;letter-spacing:.02em;margin:0}
+h3{font-family:var(--display);font-weight:600;font-size:1.1rem;letter-spacing:.03em;text-transform:uppercase;margin:0;color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.talhao{position:relative;padding-left:20px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.talhao::before,.visita::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:var(--r) 0 0 var(--r);background:var(--na)}
+.visita{position:relative;padding-left:20px}
+[data-s="Verde"].talhao::before,[data-s="Verde"].visita::before{background:var(--ok)}
+[data-s="Amarelo"].talhao::before,[data-s="Amarelo"].visita::before{background:var(--warn)}
+[data-s="Vermelho"].talhao::before,[data-s="Vermelho"].visita::before{background:var(--bad)}
+.nome{font-family:var(--display);font-weight:600;font-size:1.25rem}
+.kv{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.kv b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;font-size:.76rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--na-bg);color:var(--na);white-space:nowrap}
+.pill[data-s="Verde"]{background:var(--ok-bg);color:var(--ok)} .pill[data-s="Amarelo"]{background:var(--warn-bg);color:var(--warn)} .pill[data-s="Vermelho"]{background:var(--bad-bg);color:var(--bad)}
+.pill.late{background:var(--bad-bg);color:var(--bad)}
+label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted)}
+input{font:inherit;font-weight:400;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 11px;width:100%}
+.btn{font-family:var(--display);font-weight:600;font-size:1.05rem;letter-spacing:.05em;text-transform:uppercase;border-radius:8px;padding:11px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--straw);outline-offset:2px}
+.login{max-width:420px;width:100%;margin:12px auto}
+.grid1{display:flex;flex-direction:column;gap:10px}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem}
+.info{background:var(--ok-bg);color:var(--ok);border-radius:8px;padding:10px 12px;font-size:.88rem}
+.empty{text-align:center;padding:28px 16px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted)}
+.pilar{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.it{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.it:first-of-type{border-top:0}
+.it .d{min-width:0}
+.it .t{font-weight:600}
+.rec{background:var(--sunk);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font-size:.92rem}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos img{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.apl{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:8px;background:var(--sunk);font-size:.9rem}
+details.vis>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+details.vis>summary::-webkit-details-marker{display:none}
+details.vis>summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details.vis[open]>summary::after{content:"−"}
+.vis-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;z-index:30;padding:16px;cursor:zoom-out}
+.zoom img{max-height:100%;max-width:100%;border-radius:8px}
+footer{max-width:760px;margin:0 auto;padding:0 16px 32px;text-align:center;font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<div class="logo"><img src="icons/logo-agrosolum.png" alt="AgroSolum Agricultura de Precisão"></div>
+<header class="top"><div class="in"><h1>Painel do produtor</h1><span class="row" style="gap:8px"><small id="quem"></small><button id="sair" hidden>Sair</button></span></div></header>
+<main id="app"><div class="empty">Carregando…</div></main>
+<footer>AgroSolum Agricultura de Precisão · Formosa-GO<br><span id="atual"></span></footer>
+
+<script src="vendor/supabase.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fmt=d=>d?String(d).slice(0,10).split("-").reverse().join("/"):"—";
+const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const addDays=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const ORD={Vermelho:3,Amarelo:2,Verde:1,"N/A":0};
+const ROT={Vermelho:"ação",Amarelo:"atenção",Verde:"ok","N/A":"sem visita"};
+function worst(itens){let w="N/A";for(const i of itens||[])if(ORD[i.situacao]>ORD[w])w=i.situacao;return w}
+/* mesma regra de frequência do app de campo (CLAUDE.md: 7 dias nas fases críticas, 12 no restante) */
+const CRIT={Soja:["R1–R2","R3–R4","R5–R6"],Milho:["V9–VT","R1","R2–R3"],"Feijão":["R5","R6","R7–R8"]};
+function intervalo(t,estadio){const safra=t.safra||"",piv=t.sistema==="Pivô";
+  if(t.cultura==="Feijão"&&(/Seca|Safrinha/.test(safra)||piv))return 7;
+  if(t.cultura==="Milho"&&/Safrinha/.test(safra))return 7;
+  return (CRIT[t.cultura]||[]).includes(estadio)?7:12}
+const num=x=>{const n=Number(String(x??"").replace(",","."));return Number.isFinite(n)?n:null};
+const br=(n,c=1)=>n==null?"—":n.toFixed(c).replace(".",",");
+
+const CFG={url:"https://muopepheczipdhyaqggz.supabase.co",key:"sb_publishable_bMOxWKTQOXp5bdExJdXMwA_BOn6vuQm",authKey:"acomp-auth"};
+const SB=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:CFG.authKey}});
+const VER=new URLSearchParams(location.search).get("ver"); /* prévia do agrônomo: painel.html?ver=Produtor */
+let USER=null,D=null;
+const chave=()=>"acomp-painel:"+(VER?"ver:"+VER:USER?.id||"");
+function sessaoGuardada(){try{const s=JSON.parse(localStorage.getItem(CFG.authKey)||"null");return s?.user?s:null}catch{return null}}
+
+function telaLogin(msg){
+  $("#quem").textContent="";$("#sair").hidden=true;
+  $("#app").innerHTML=`<div class="card login"><h2>Entrar</h2>
+    <p class="small muted">Use o e-mail e a senha que a AgroSolum passou para você.</p>
+    ${msg?`<div class="banner">${esc(msg)}</div>`:""}
+    <form id="f" class="grid1">
+      <label>E-mail<input id="em" type="email" autocomplete="email" required></label>
+      <label>Senha<input id="se" type="password" autocomplete="current-password" required></label>
+      <button class="btn" id="ent">Entrar</button>
+    </form></div>`;
+  $("#f").onsubmit=async e=>{e.preventDefault();$("#ent").disabled=true;
+    const {data,error}=await SB.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#se").value});
+    if(error){telaLogin(/fetch|network/i.test(error.message)?"Sem conexão. Tente de novo com sinal.":"E-mail ou senha incorretos.");return}
+    iniciar(data.user)};
+}
+
+async function carregar(){
+  try{const r=await SB.rpc("acomp_painel",VER?{p_produtor:VER}:{});
+    if(r.error)throw r.error;
+    D=r.data;try{localStorage.setItem(chave(),JSON.stringify({em:new Date().toISOString(),d:D}))}catch{}
+    return true}
+  catch(e){console.warn(e);
+    if(/permiss|42501/i.test((e?.message||"")+(e?.code||""))){$("#app").innerHTML=`<div class="banner">Esta conta não tem permissão para a prévia.</div>`;return false}
+    return null}
+}
+function doCache(){try{const c=JSON.parse(localStorage.getItem(chave())||"null");if(c){D=c.d;return c.em}}catch{}return null}
+
+async function iniciar(user){
+  if(USER)return;USER=user;
+  $("#quem").textContent=VER?"Prévia":user.email;
+  $("#sair").hidden=!!VER;
+  const em=doCache();if(D)render(em,!navigator.onLine);
+  const ok=await carregar();
+  if(ok)render(new Date().toISOString(),false);
+  else if(ok===null&&!D)$("#app").innerHTML=`<div class="banner">Sem conexão. Abra o painel com internet para carregar os dados.</div>`;
+  else if(ok===null)render(em,true);
+}
+
+function ultima(tid){return (D.visitas||[]).filter(v=>v.talhaoId===tid).sort((a,b)=>(b.data||"").localeCompare(a.data||"")||(b.criado||"").localeCompare(a.criado||""))}
+function proxima(t,lv){if(!lv)return null;return lv.proxima||addDays(lv.data,intervalo(t,lv.estadio))}
+
+function render(em,offline){
+  $("#atual").textContent=em?"Dados de "+new Date(em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+  const id=decodeURIComponent((location.hash.match(/^#t=(.+)$/)||[])[1]||"");
+  const t=id&&(D.talhoes||[]).find(x=>x.id===id);
+  const topo=(VER?`<div class="info">Prévia: você está vendo o painel como o produtor <b>${esc(VER)}</b> vê.</div>`:"")+(offline?`<div class="banner">Sem conexão. Mostrando os dados guardados neste aparelho.</div>`:"");
+  $("#app").innerHTML=topo+(t?vTalhao(t):vLista());
+  scrollTo(0,0);
+}
+
+function vLista(){
+  const ts=(D.talhoes||[]).map(t=>{const vs=ultima(t.id);return {t,lv:vs[0],s:vs[0]?worst(vs[0].itens):"N/A"}})
+    .sort((a,b)=>ORD[b.s]-ORD[a.s]||(a.t.fazenda||"").localeCompare(b.t.fazenda||"")||(a.t.nome||"").localeCompare(b.t.nome||""));
+  if(!ts.length)return `<div class="empty"><p><b>Nenhum talhão para mostrar.</b></p><p>Sua conta ainda não está ligada a nenhum produtor, ou ainda não há talhões cadastrados. Fale com a AgroSolum.</p></div>`;
+  const cnt=s=>ts.filter(x=>x.s===s).length;
+  const prods=(D.produtores||[]).join(" · ");
+  return `<div class="row between"><h2>${esc(prods||"Seus talhões")}</h2><span class="small muted">${ts.length} talhão(ões)</span></div>
+  <div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>
+  ${ts.map(({t,lv,s})=>{
+    const dae=t.semeadura?days(t.semeadura,today()):null;const px=proxima(t,lv);const dif=px?days(today(),px):null;
+    return `<button class="card talhao" data-s="${s}" data-t="${esc(t.id)}">
+      <div class="row between"><span class="nome">${esc(t.nome)}</span><span class="pill" data-s="${s}">${ROT[s]}</span></div>
+      <div class="small muted">${esc(t.fazenda||"")}${t.safra?" · "+esc(t.safra):""}</div>
+      <div class="kv"><span>${esc(t.cultura||"")} <b>${esc(t.cultivar||"")}</b></span><span>Área <b>${esc(t.area||"—")} ha</b></span>${dae!=null&&dae>=0?`<span>Semeada há <b>${dae} d</b></span>`:""}<span>Estádio <b>${lv?esc(lv.estadio):"—"}</b></span></div>
+      <div class="kv"><span>Última visita <b>${lv?fmt(lv.data):"—"}</b></span>${px?`<span>Próxima visita <b>${fmt(px)}</b></span>${dif<0?`<span class="pill late">atrasada</span>`:""}`:""}</div>
+    </button>`}).join("")}`;
+}
+
+function vTalhao(t){
+  const vs=ultima(t.id);const lv=vs[0];const s=lv?worst(lv.itens):"N/A";const px=proxima(t,lv);
+  const apl=(D.aplicacoes||[]).filter(a=>a.talhaoId===t.id).sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+  const dae=t.semeadura?days(t.semeadura,today()):null;
+  return `<div class="row between"><h2>${esc(t.nome)}</h2><button class="btn ghost" data-volta>Voltar</button></div>
+  <div class="card talhao" data-s="${s}" style="cursor:default">
+    <div class="row between"><span class="small muted">${esc(t.produtor||"")} · ${esc(t.fazenda||"")}</span><span class="pill" data-s="${s}">${ROT[s]}</span></div>
+    <div class="kv"><span>${esc(t.cultura||"")} <b>${esc(t.cultivar||"")}</b></span><span>Área <b>${esc(t.area||"—")} ha</b></span>${t.safra?`<span>Safra <b>${esc(t.safra)}</b></span>`:""}${t.sistema?`<span><b>${esc(t.sistema)}</b></span>`:""}</div>
+    <div class="kv">${t.semeadura?`<span>Semeadura <b>${fmt(t.semeadura)}</b>${dae!=null&&dae>=0?` (${dae} d)`:""}</span>`:""}<span>Estádio <b>${lv?esc(lv.estadio):"—"}</b></span>${px?`<span>Próxima visita <b>${fmt(px)}</b></span>`:""}</div>
+  </div>
+  <h3>Visitas</h3>
+  ${vs.length?vs.map((v,i)=>vVisita(v,i===0)).join(""):`<div class="empty">Nenhuma visita registrada ainda.</div>`}
+  <h3>Aplicações</h3>
+  ${apl.length?apl.map(vApl).join(""):`<div class="empty">Nenhuma aplicação registrada.</div>`}`;
+}
+
+function vVisita(v,aberta){
+  const s=worst(v.itens);
+  const by={};for(const i of v.itens||[]){if(!i.resultado&&(i.situacao||"N/A")==="N/A"&&!i.obs)continue;(by[i.pilar||"Outros"]=by[i.pilar||"Outros"]||[]).push(i)}
+  const itens=Object.keys(by).map(p=>`<div class="pilar">${esc(p)}</div>${by[p].map(i=>`<div class="it"><div class="d"><div class="t">${esc(i.item)}</div>
+      <div class="small muted">Resultado: ${esc(i.resultado||"—")}${i.media!=null?` · média ${br(num(i.media),2)}`:""}${i.nivel?` · nível de ação: ${esc(i.nivel)}`:""}</div>
+      ${i.obs?`<div class="small">${esc(i.obs)}</div>`:""}</div><span class="pill" data-s="${esc(i.situacao||"N/A")}">${ROT[i.situacao]||ROT["N/A"]}</span></div>`).join("")}`).join("");
+  const fotos=(v.fotos||[]).filter(f=>f&&f.url);
+  return `<details class="card visita vis" data-s="${s}" ${aberta?"open":""}>
+    <summary><span><b>${fmt(v.data)}</b> · ${esc(v.estadio||"")}</span><span class="pill" data-s="${s}">${ROT[s]}</span></summary>
+    <div class="vis-body">
+      <div class="kv">${v.tecnico?`<span>Técnico <b>${esc(v.tecnico)}</b></span>`:""}${v.chuva?`<span>Chuva desde a visita anterior <b>${esc(v.chuva)} mm</b></span>`:""}${v.proxima?`<span>Próxima visita <b>${fmt(v.proxima)}</b></span>`:""}</div>
+      ${itens||`<div class="small muted">Sem itens avaliados.</div>`}
+      ${v.recomendacoes?`<div><div class="pilar">Recomendações</div><div class="rec">${esc(v.recomendacoes)}</div></div>`:""}
+      ${fotos.length?`<div><div class="pilar">Fotos</div><div class="photos">${fotos.map(f=>`<img src="${esc(f.url)}" alt="Foto da visita de ${fmt(v.data)}" loading="lazy" data-zoom>`).join("")}</div></div>`:""}
+    </div></details>`;
+}
+
+function vApl(a){
+  const dose=a.dose?`${esc(a.dose)} ${esc(a.unidade||"")}`.trim():"";
+  return `<div class="apl"><div class="row between"><b>${fmt(a.data)} · ${esc(a.produto||a.tipo||"")}</b>${a.tipo?`<span class="small muted">${esc(a.tipo)}</span>`:""}</div>
+    <div class="kv">${a.alvo?`<span>Alvo <b>${esc(a.alvo)}</b></span>`:""}${dose?`<span>Dose <b>${dose}</b></span>`:""}${a.volume?`<span>Calda <b>${esc(a.volume)} L/ha</b></span>`:""}${a.grupo?`<span>Grupo <b>${esc(a.grupo)}</b></span>`:""}${a.estadio?`<span>Estádio <b>${esc(a.estadio)}</b></span>`:""}</div>
+    ${a.ingrediente?`<div class="small muted">${esc(a.ingrediente)}</div>`:""}
+    ${a.obs?`<div class="small">${esc(a.obs)}</div>`:""}</div>`;
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-t]");if(t){location.hash="t="+encodeURIComponent(t.dataset.t);return}
+  if(e.target.closest("[data-volta]")){history.length>1&&/^#t=/.test(location.hash)?history.back():(location.hash="");return}
+  const z=e.target.closest("[data-zoom]");if(z){const d=document.createElement("div");d.className="zoom";d.innerHTML=`<img src="${esc(z.src)}" alt="${esc(z.alt)}">`;d.onclick=()=>d.remove();document.body.append(d);return}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$(".zoom")?.remove()});
+window.addEventListener("hashchange",()=>{if(D)render(JSON.parse(localStorage.getItem(chave())||"{}").em,!navigator.onLine)});
+$("#sair").onclick=async()=>{await SB.auth.signOut().catch(()=>{});try{Object.keys(localStorage).filter(k=>k.startsWith("acomp-painel:")).forEach(k=>localStorage.removeItem(k))}catch{}location.href=location.pathname};
+
+SB.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"&&s?.user&&!USER)iniciar(s.user)});
+(function(){const s=sessaoGuardada();if(s)iniciar(s.user);else telaLogin(VER?"Entre com a sua conta da AgroSolum para ver a prévia.":"")})();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>

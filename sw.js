@@ -1,6 +1,6 @@
 /* Service worker do AgroSolum Acompanha: guarda o app no celular para abrir sem sinal. */
-const VERSAO = "acomp-2d8b9b9bbf";
-const APP = ["./", "./index.html", "./vendor/supabase.js", "./agrofit.json", "./manifest.webmanifest",
+const VERSAO = "acomp-5eab46c3dd";
+const APP = ["./", "./index.html", "./painel.html", "./icons/logo-agrosolum.png", "./vendor/supabase.js", "./agrofit.json", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
@@ -18,12 +18,14 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Telas do app: tenta a rede (versão nova) por até 4 s; sem sinal, usa a cópia guardada.
+  // Telas (app e painel do cliente): tenta a rede (versão nova) por até 4 s; sem sinal, usa a cópia guardada
+  // da MESMA tela (o painel não pode ocupar o lugar do app na cópia).
   if (req.mode === "navigate") {
+    const pagina = url.pathname.endsWith("/painel.html") ? "./painel.html" : "./index.html";
     e.respondWith((async () => {
       const c = await caches.open(VERSAO);
-      try { const r = await comTempo(fetch(req), 4000); if (r.ok) c.put("./index.html", r.clone()); return r; }
-      catch { return (await c.match("./index.html")) || (await c.match("./")) || Response.error(); }
+      try { const r = await comTempo(fetch(req), 4000); if (r.ok) c.put(pagina, r.clone()); return r; }
+      catch { return (await c.match(pagina)) || (pagina === "./index.html" ? await c.match("./") : null) || Response.error(); }
     })());
     return;
   }

@@ -904,8 +904,8 @@ function feitoHoje(tid){return allVisitas().some(v=>v.talhaoId===tid&&v.data===t
 function proximoDaRota(depoisDe){const r=getRota();if(!r)return null;const ids=r.ids.filter(id=>T(id));const i=ids.indexOf(depoisDe);for(const id of ids.slice(i+1).concat(ids.slice(0,Math.max(i,0))))if(!feitoHoje(id))return id;return null}
 
 /* ===== Navegação ===== */
-const ROUTES=["rota","talhoes","visita","cadastro","detalhe","relatorio","aplicacao","safra"];
-function go(v){view=v;copyOpen=false;if(location.hash!=="#"+v)location.hash=v;render();scrollTo(0,0)}
+const ROUTES=["rota","talhoes","visita","cadastro","detalhe","relatorio","aplicacao","safra","clientes"];
+function go(v){if(v==="clientes")recarregarClientes();view=v;copyOpen=false;if(location.hash!=="#"+v)location.hash=v;render();scrollTo(0,0)}
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ROUTES.includes(h)&&h!==view){view=h;render()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){if(b.dataset.go==="visita")startDraft(b.dataset.tid||sel);go(b.dataset.go)}});
 
@@ -914,9 +914,10 @@ function render(){
   for(const n of ["rota","talhoes","visita","cadastro"]) $("#nav-"+n).setAttribute("aria-current",String(view===n));
   $("#fab").hidden=!(view==="talhoes"||view==="detalhe");
   const app=$("#app");
-  const body=view==="cadastro"?vCadastro():view==="visita"?vVisita():view==="detalhe"?vDetalhe():view==="relatorio"?vRelatorio():view==="rota"?vRota():view==="aplicacao"?vAplicacao():view==="safra"?vSafra():vTalhoes();
+  const body=view==="cadastro"?vCadastro():view==="visita"?vVisita():view==="detalhe"?vDetalhe():view==="relatorio"?vRelatorio():view==="rota"?vRota():view==="aplicacao"?vAplicacao():view==="safra"?vSafra():view==="clientes"?vClientes():vTalhoes();
   app.innerHTML=`<div id="sync" hidden></div>`+body;
   renderSync();bind();
+  if(view==="clientes")carregarClientes();
 }
 function banner(){
   if(dbFailed&&!talhoes.length) return `<div class="banner">Não foi possível conectar ao banco de dados. Abra o app com internet uma vez para carregar os talhões.</div>`;
@@ -942,7 +943,7 @@ function vTalhoes(){
   <div class="row between"><h2>Talhões acompanhados</h2><span class="small muted">${list.length} talhão(ões)</span></div>
   ${list.length?`<div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>`:""}
   ${list.length?list.map(({t})=>cardTalhao(t)).join(""):`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
-  ${list.length?cardBackup():""}`;
+  ${list.length?cardBackup()+cardPainel():""}`;
 }
 
 /* ===== Cópia de segurança (backup) =====
@@ -990,6 +991,72 @@ async function exportarBackup(btn){
   finally{const b=$("#bk-exp");if(b){b.disabled=false;b.textContent="Exportar backup"}}
 }
 document.addEventListener("click",e=>{const b=e.target.closest("#bk-exp");if(b)exportarBackup(b)});
+
+/* ===== Painel do cliente: quem vê o quê =====
+   O produtor entra em painel.html (somente leitura). Aqui o agrônomo liga o e-mail do cliente
+   ao nome do produtor dos talhões. Precisa de sinal: grava direto no Supabase (funções acomp_cliente_*). */
+const URL_PAINEL=()=>new URL("painel.html",location.href.split("#")[0]).href;
+const SUPA_USUARIOS="https://supabase.com/dashboard/project/muopepheczipdhyaqggz/auth/users";
+let clientes=null,cliErro="",cliPedido=false;
+function cardPainel(){
+  return `<div class="card"><div class="row between"><b>Painel do cliente</b><span class="small muted">somente leitura</span></div>
+    <p class="small muted">Libere para cada produtor um painel com os talhões, visitas, fotos e aplicações dele.</p>
+    <div class="row"><button class="btn ghost" data-go="clientes">Clientes do painel</button></div></div>`;
+}
+function produtoresCadastrados(){return [...new Set(allTalhoes().map(t=>(t.produtor||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
+function vClientes(){
+  const prods=produtoresCadastrados();
+  const lista=clientes==null?`<div class="empty">${cliErro?esc(cliErro):"Carregando clientes…"}</div>`
+    :!clientes.length?`<div class="empty">Nenhum cliente com acesso ainda.</div>`
+    :clientes.map((c,i)=>{const sem=!prods.some(p=>p.toLowerCase()===c.produtor.toLowerCase());
+      return `<div class="card"><div class="row between"><b>${esc(c.produtor)}</b><span class="small muted">${esc(c.email)}</span></div>
+      ${sem?`<div class="banner">Nenhum talhão com o produtor escrito assim. O painel dele vai aparecer vazio.</div>`:""}
+      <div class="row"><button class="btn" data-cli-conv="${i}">Copiar convite</button><button class="btn ghost" data-cli-ver="${i}">Ver painel</button><button class="btn danger" data-cli-rem="${i}">Remover</button></div></div>`}).join("");
+  return `<div class="row between"><h2>Clientes do painel</h2><button class="btn ghost" data-go="talhoes">Voltar</button></div>
+  ${online?"":`<div class="banner">Sem sinal. Esta tela precisa de internet.</div>`}
+  <div class="card">
+    <b>1. Crie o login do cliente no Supabase</b>
+    <p class="small muted">Abra <a href="${SUPA_USUARIOS}" target="_blank" rel="noopener">Authentication › Users</a>, toque em <b>Add user › Create new user</b>, digite o e-mail e uma senha e deixe <b>Auto Confirm User</b> marcado. A senha você passa para o cliente.</p>
+    <b>2. Ligue o e-mail ao produtor</b>
+    <form id="cli-f" class="grid1">
+      <label>Produtor (como está nos talhões)<select id="cli-p" required>${prods.length?prods.map(p=>`<option>${esc(p)}</option>`).join(""):`<option value="">Cadastre talhões primeiro</option>`}</select></label>
+      <label>E-mail do cliente<input id="cli-e" type="email" autocomplete="off" required placeholder="cliente@exemplo.com"></label>
+      <div class="row"><button class="btn" id="cli-s" ${prods.length&&online?"":"disabled"}>Liberar acesso</button></div>
+    </form>
+  </div>
+  <h3>Com acesso</h3>
+  ${lista}`;
+}
+function recarregarClientes(){clientes=null;cliErro="";cliPedido=false}
+async function carregarClientes(){
+  if(cliPedido||!db)return;cliPedido=true;  /* uma consulta por entrada na tela */
+  if(!navigator.onLine){cliErro="Sem sinal. Abra esta tela com internet para ver os clientes.";if(view==="clientes")render();return}
+  const {data,error}=await SB.rpc("acomp_clientes_listar");
+  if(error){cliErro=/permiss|42501/i.test(error.message+error.code)?"Sua conta não tem permissão para gerenciar clientes.":"Não foi possível carregar os clientes. Verifique o sinal.";if(view==="clientes")render();return}
+  clientes=data||[];if(view==="clientes")render();
+}
+function conviteTexto(c){return `Olá! Este é o seu painel da AgroSolum, com os talhões, as visitas e as aplicações da sua lavoura:\n${URL_PAINEL()}\n\nEntre com o e-mail ${c.email} e a senha que eu te passar.`}
+document.addEventListener("submit",async e=>{
+  if(e.target.id!=="cli-f")return;e.preventDefault();
+  const email=$("#cli-e").value.trim().toLowerCase(),produtor=$("#cli-p").value;
+  if(!produtor||!email)return;
+  $("#cli-s").disabled=true;
+  const {error}=await SB.rpc("acomp_cliente_salvar",{p_email:email,p_produtor:produtor});
+  if(error){$("#cli-s").disabled=false;toast(/inválido/i.test(error.message)?"Confira o e-mail.":/permiss|42501/i.test(error.message+error.code)?"Sua conta não tem permissão.":"Não foi possível salvar. Verifique o sinal.");return}
+  toast(`Acesso liberado: ${email} vê os talhões de ${produtor}.`);recarregarClientes();render();
+});
+document.addEventListener("click",async e=>{
+  const conv=e.target.closest("[data-cli-conv]"),ver=e.target.closest("[data-cli-ver]"),rem=e.target.closest("[data-cli-rem]");
+  if(conv){const c=clientes[+conv.dataset.cliConv],txt=conviteTexto(c);
+    if(navigator.share){try{await navigator.share({text:txt});return}catch(x){if(x?.name==="AbortError")return}}
+    try{await navigator.clipboard.writeText(txt);toast("Convite copiado. Cole no WhatsApp do cliente.")}catch{toast("Não foi possível copiar o convite.")}}
+  if(ver){const c=clientes[+ver.dataset.cliVer];window.open(URL_PAINEL()+"?ver="+encodeURIComponent(c.produtor),"_blank","noopener")}
+  if(rem){const c=clientes[+rem.dataset.cliRem];
+    if(!confirm(`Tirar o acesso de ${c.email} ao painel de ${c.produtor}? O login dele continua existindo no Supabase.`))return;
+    const {error}=await SB.rpc("acomp_cliente_remover",{p_email:c.email,p_produtor:c.produtor});
+    if(error){toast("Não foi possível remover. Verifique o sinal.");return}
+    toast("Acesso removido.");recarregarClientes();render()}
+});
 function vRota(){
   const ts=allTalhoes();const r=getRota();
   if(!ts.length) return banner()+`<div class="empty"><p>Cadastre talhões para montar a rota do dia.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`;
@@ -1444,5 +1511,4 @@ if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 
 </script>
 
-</body></html>
 </body></html>
