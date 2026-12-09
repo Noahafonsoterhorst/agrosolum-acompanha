@@ -1,5 +1,5 @@
 /* Service worker do AgroSolum Acompanha: guarda o app no celular para abrir sem sinal. */
-const VERSAO = "acomp-a5d4288f40";
+const VERSAO = "acomp-2d8b9b9bbf";
 const APP = ["./", "./index.html", "./vendor/supabase.js", "./agrofit.json", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 

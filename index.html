@@ -941,8 +941,55 @@ function vTalhoes(){
   return banner()+`
   <div class="row between"><h2>Talhões acompanhados</h2><span class="small muted">${list.length} talhão(ões)</span></div>
   ${list.length?`<div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>`:""}
-  ${list.length?list.map(({t})=>cardTalhao(t)).join(""):`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}`;
+  ${list.length?list.map(({t})=>cardTalhao(t)).join(""):`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
+  ${list.length?cardBackup():""}`;
 }
+
+/* ===== Cópia de segurança (backup) =====
+   Lê só do celular (espelho + fila), então funciona sem sinal. Gera um arquivo .json
+   com talhões, visitas, aplicações e referências; registros ainda não enviados vão junto,
+   com as fotos deles embutidas (as já enviadas ficam como link). */
+function cardBackup(){
+  const ult=LS.get("ultimoBackup",null);
+  const velho=!ult||days(ult,today())>=7;
+  return `<div class="card" id="bk-card"><div class="row between"><b>Cópia de segurança</b><span class="small ${velho?"":"muted"}">${ult?"Última: "+fmt(ult):"Nenhuma feita neste celular"}</span></div>
+    <p class="small muted">Gera um arquivo com todos os talhões, visitas e aplicações deste celular. Funciona sem sinal. Guarde no Drive ou mande para você no WhatsApp.</p>
+    <div class="row"><button class="btn ${velho?"":"ghost"}" id="bk-exp">Exportar backup</button></div></div>`;
+}
+const blobParaDataURL=b=>new Promise(res=>{try{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(b)}catch{res(null)}});
+async function montarBackup(){
+  const colecoes={};
+  for(const c of ["talhoes","visitas","aplicacoes","referencias"])
+    colecoes[c]=(await espelho.all(c)).map(r=>({id:r.id,...r.dados,_atualizado:r.updated_at||null}));
+  const pendentes=[];
+  for(const q of await filaAll()){
+    const fotos=[];for(const b of q.blobs||[]){const u=await blobParaDataURL(b);if(u)fotos.push(u)}
+    pendentes.push({tipo:q.tipo,id:q.id,criado:q.criado,dados:q.dados,fotosNaoEnviadas:fotos});
+  }
+  return {app:"AgroSolum Acompanha",formato:1,gerado:new Date().toISOString(),usuario:USER?.email||null,
+    resumo:{talhoes:colecoes.talhoes.length,visitas:colecoes.visitas.length,aplicacoes:colecoes.aplicacoes.length,pendentes:pendentes.length},
+    colecoes,pendentes};
+}
+async function exportarBackup(btn){
+  if(btn){btn.disabled=true;btn.textContent="Gerando…"}
+  try{
+    const bk=await montarBackup();
+    const nome=`agrosolum-backup-${today()}.json`;
+    const blob=new Blob([JSON.stringify(bk)],{type:"application/json"});
+    const arq=new File([blob],nome,{type:"application/json"});
+    let feito=false;
+    if(navigator.canShare&&navigator.canShare({files:[arq]})){
+      try{await navigator.share({files:[arq],title:"Backup AgroSolum Acompanha"});feito=true}
+      catch(e){if(e?.name==="AbortError"){toast("Backup cancelado.");return}}
+    }
+    if(!feito){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+    LS.set("ultimoBackup",today());
+    const r=bk.resumo;toast(`Backup gerado: ${r.talhoes} talhão(ões), ${r.visitas} visita(s), ${r.aplicacoes} aplicação(ões)${r.pendentes?`, ${r.pendentes} aguardando envio`:""}.`);
+    if(view==="talhoes")render();
+  }catch(e){console.error(e);toast("Não foi possível gerar o backup.")}
+  finally{const b=$("#bk-exp");if(b){b.disabled=false;b.textContent="Exportar backup"}}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("#bk-exp");if(b)exportarBackup(b)});
 function vRota(){
   const ts=allTalhoes();const r=getRota();
   if(!ts.length) return banner()+`<div class="empty"><p>Cadastre talhões para montar a rota do dia.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`;
