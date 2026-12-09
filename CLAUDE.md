@@ -64,6 +64,12 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 - `sync()` (da fila) envia os pendentes em ordem e para no primeiro erro de rede. Visitas sobem as fotos primeiro para o bucket.
 - A interface usa `allTalhoes()`, `allVisitas()` e `allApl()`, que juntam o servidor com a fila, para mostrar o que ainda não foi enviado.
 
+### Backup (bloco "Cópia de segurança" em `index.html`)
+- Cartão no fim da tela Talhões (`cardBackup()`), visível quando há talhão. O botão fica destacado se a última cópia tem 7 dias ou mais (`aa:ultimoBackup`).
+- `exportarBackup()` lê só do celular (espelho + fila), então funciona sem sinal. No celular abre o compartilhamento (`navigator.share`); sem ele, baixa o arquivo.
+- Arquivo `agrosolum-backup-AAAA-MM-DD.json`, formato 1: `{app, formato, gerado, usuario, resumo, colecoes:{talhoes,visitas,aplicacoes,referencias:[{id,...dados,_atualizado}]}, pendentes:[{tipo,id,criado,dados,fotosNaoEnviadas:[dataURL]}]}`. Fotos já enviadas ficam só como link assinado dentro de `dados.fotos`.
+- Se mudar a estrutura do arquivo, suba `formato`.
+
 ### No Supabase (`_fonte/supabase/001_acompanha.sql`)
 - `public.acomp_docs(owner uuid, colecao text, id text, dados jsonb, deleted bool, updated_at timestamptz)`, chave `(owner, colecao, id)`.
   - Coleções permitidas: `talhoes`, `visitas`, `aplicacoes`, `referencias`.
@@ -111,7 +117,8 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 
 - Curva de satélite (NDVI/NDRE): continua no Claude, pela ClaudIA Geo, que não tem acesso externo.
 - Painel do cliente com login: hoje os painéis são páginas geradas pelo Claude, uma por produtor.
-- Exportar backup, empacotar para a Play Store.
+- Importar (restaurar) um arquivo de backup no app.
+- Empacotar para a Play Store.
 
 ## Cuidados
 
