@@ -1,0 +1,121 @@
+# AgroSolum Acompanha — instruções para o Claude Code
+
+App de acompanhamento de lavoura (soja, milho e feijão) por estádio fenológico, usado no campo pelo Rafael Terhorst, agrônomo e sócio da AgroSolum (agricultura de precisão, Formosa-GO). Ele é o único usuário. O app precisa abrir e funcionar **sem sinal**.
+
+Responda sempre em **português**. Quando corrigir um erro, entregue só a versão final corrigida.
+
+## Arquitetura em uma frase
+
+Página estática instalável (PWA), publicada pelo GitHub Pages a partir da raiz da branch `main`. Os dados ficam primeiro no celular (IndexedDB) e sincronizam com o Supabase quando há sinal.
+
+- **Endereço:** https://noahafonsoterhorst.github.io/agrosolum-acompanha/
+- **Repositório:** `Noahafonsoterhorst/agrosolum-acompanha` (público, porque o Pages gratuito exige)
+- **Supabase:** projeto `muopepheczipdhyaqggz` ("rafael_terhorst@hotmail.com's Project"), região `sa-east-1`, organização AGROSOLUM (plano gratuito)
+
+## Arquivos
+
+| Caminho | O que é |
+| --- | --- |
+| `index.html` | **O app inteiro** (HTML, CSS e JS em um arquivo). É a fonte: edite aqui. |
+| `sw.js` | Service worker **gerado** por `_fonte/publicar.py`. Não edite à mão. |
+| `_fonte/sw.template.js` | Modelo do service worker (estratégias de cache). |
+| `_fonte/publicar.py` | Calcula a versão do cache pelo conteúdo e gera `sw.js`. |
+| `manifest.webmanifest`, `icons/` | Instalação na tela inicial. |
+| `vendor/supabase.js` | supabase-js 2.49.4 (UMD), guardado no repositório para funcionar offline. |
+| `agrofit.json` | Base do Agrofit/MAPA filtrada para soja, milho e feijão (~1 MB). |
+| `_fonte/agrofit/build_agrofit.py` | Regera `agrofit.json` a partir do CSV oficial do MAPA. |
+| `_fonte/supabase/*.sql` | Migrações do banco, em ordem numérica. |
+| `_fonte/teste/teste.js` | Teste de ponta a ponta com Playwright e Supabase simulado. |
+
+## Como alterar e publicar
+
+1. Edite `index.html`.
+2. Confira a sintaxe do script:
+   `sed -n '/<script>/,/<\/script>/p' index.html | sed '1d;$d' > /tmp/app.js && node --check /tmp/app.js`
+   (o primeiro `<script src=vendor/supabase.js>` é ignorado por esse comando; o bloco testado é o principal).
+3. Rode o teste (ver abaixo).
+4. `python3 _fonte/publicar.py` (obrigatório: sem isso os celulares continuam com a versão antiga guardada).
+5. Commit e push na `main`. O Pages publica em 1 a 2 minutos. O celular baixa a versão nova na próxima abertura com sinal e mostra o aviso "Nova versão baixada".
+
+O ambiente do Claude **não alcança** `*.supabase.co` nem `github.io` pela rede. Para o banco, use as ferramentas MCP do Supabase; para conferir a publicação, peça ao Rafael.
+
+## Teste
+
+```bash
+python3 -m http.server 8765 &        # na raiz do repositório
+NODE_PATH=$(npm root -g) node _fonte/teste/teste.js
+```
+
+O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra uma visita sem sinal, reabre de novo e devolve o sinal. O resultado esperado é a visita no banco simulado, "Tudo enviado" e `erros: []`. Ao mudar a sincronização, o login ou o service worker, rode sempre.
+
+## Dados
+
+### No celular
+- **Espelho do servidor:** IndexedDB `acomp-espelho`, store `docs` (chave `colecao/id`). É a fonte de leitura de tudo; por isso o app abre sem sinal.
+- **Fila de envio:** IndexedDB `agrosolum-acompanha` (versão 2), stores `fila` (registros pendentes, com fotos como Blob) e `cache` (cópia do `agrofit.json`).
+- **Conveniências** em `localStorage` com prefixo `aa:` (rota do dia, técnico, última sincronização). São apagadas ao sair da conta.
+- **Sessão do Supabase** em `localStorage["acomp-auth"]`. Se existir, o app inicia direto, mesmo sem sinal.
+
+### Camada de dados (`index.html`, bloco "Dados: espelho local + Supabase")
+- `dbLocal.collection(c).doc(id).set(dados)` faz upsert em `acomp_docs` e atualiza o espelho.
+- `.delete()` marca `deleted = true` (exclusão lógica; não existe política de DELETE).
+- `onSnapshot(cb)` entrega o conteúdo do espelho na hora e depois de cada `puxar()`.
+- `puxar()` baixa o que mudou desde a última vez (`updated_at > última`, de 1000 em 1000). Roda na abertura, ao voltar o sinal, ao voltar para o app e a cada 60 s.
+- `sync()` (da fila) envia os pendentes em ordem e para no primeiro erro de rede. Visitas sobem as fotos primeiro para o bucket.
+- A interface usa `allTalhoes()`, `allVisitas()` e `allApl()`, que juntam o servidor com a fila, para mostrar o que ainda não foi enviado.
+
+### No Supabase (`_fonte/supabase/001_acompanha.sql`)
+- `public.acomp_docs(owner uuid, colecao text, id text, dados jsonb, deleted bool, updated_at timestamptz)`, chave `(owner, colecao, id)`.
+  - Coleções permitidas: `talhoes`, `visitas`, `aplicacoes`, `referencias`.
+  - `updated_at` é preenchido por gatilho com `clock_timestamp()`.
+- **RLS:** cada linha pertence a `auth.uid()`, e o e-mail precisa estar em `acomp_priv.permitidos`. Hoje estão liberados `rafaelrosaterhorst02@gmail.com` e `rafael_terhorst@hotmail.com`.
+- **Fotos:** bucket privado `acomp-fotos`, uma pasta por usuário (`<uid>/arquivo.jpg`), com link assinado de 10 anos guardado no registro.
+- **Não mexa** em `public.membros`, `public.arquivos` nem `public.webhook_eventos`: são de outro sistema do mesmo projeto.
+- Mudança no banco vira um arquivo novo em `_fonte/supabase/` (ex.: `002_...sql`), aplicado com `apply_migration`. Depois rode `get_advisors` (security).
+- O plano gratuito hiberna o projeto sem uso. O SQL pelo MCP dá timeout até alguém abrir o painel do Supabase ou o app fazer uma requisição. Peça ao Rafael para abrir o projeto no painel.
+
+### Formatos dos registros (campo `dados`)
+- **talhoes:** `produtor, fazenda, nome, area, cultura (Soja|Milho|Feijão), safra, cultivar, semeadura (AAAA-MM-DD), tecnologia, sistema (Sequeiro|Pivô), perimetro (JSON em texto: {nome, rings:[[[lon,lat],...]]}), fechamento, criado, atualizado`
+- **visitas:** `talhaoId, data, estadio, tecnico, chuva, itens[{pilar,item,nivel,resultado,media,situacao,obs}], recomendacoes, proxima, fotos[{id,url}], pontos[{x:lon,y:lat,prec?}], cultura, criado`
+- **aplicacoes:** `talhaoId, data, tipo, alvo, alvoCient, produto, registro, ingrediente, tox, amb, dose, unidade, grupo, grupoAuto, volume, vento, temp, ur, receituario, obs, semRegistro, estadio, cultura, criado`
+- **referencias:** id = chave da ficha; `{url, fonte, assetId}` (foto de referência por praga ou doença)
+
+## Regras técnicas (não invente números)
+
+- **Protocolo por estádio:** constante `P` em `index.html`, com escalas Fehr & Caviness (soja), Ritchie & Hanway (milho) e CIAT (feijão). Cada item é `[pilar, item, método, nível, limite numérico opcional]`. O limite alimenta a cor sugerida: verde abaixo de 50% do nível, amarelo de 50% a 100%, vermelho no nível.
+- **Origem dos níveis de ação:**
+  - MIP-Soja da Embrapa (folder 2023): lagartas, percevejos, tamanduá, broca-das-axilas.
+  - MIP-Feijão da Embrapa Arroz e Feijão.
+  - Embrapa Milho e Sorgo: lagarta-do-cartucho a 20% de plantas raspadas. A cigarrinha não tem nível oficial; o gatilho é a presença em VE–V8.
+  - Qualquer número novo precisa vir de publicação citável (Embrapa, IAC, universidade) e ser mostrado com a fonte ao Rafael.
+- **Frequência de visitas:** 7 dias nas fases críticas (soja R1–R6, milho VT–R3, feijão R5–R8), em feijão da seca ou de pivô e em milho safrinha; 12 dias no restante. "A vencer" significa até 3 dias.
+- **Calendário Goiás 2026/27:**
+  - Soja: vazio sanitário de 27/jun a 24/set; semeadura de 25/set a 2/jan.
+  - Feijão: vazio sanitário de 20/set a 20/out; semeadura de 21/out a 30/jun.
+- **Agrofit:**
+  - O produto precisa ter registro para a cultura e o alvo. A dose vem da bula e **não** está no Agrofit.
+  - Os grupos IRAC/FRAC/HRAC são sugeridos pelo ingrediente ativo e sempre marcados "confira na bula".
+- **Rotação:**
+  - O app avisa na 3ª aplicação seguida do mesmo grupo no talhão.
+  - Avisa também quando um fungicida para ferrugem não tem multissítio (grupo FRAC M).
+- **Não recomende** produto nem dose por conta própria no app ou nos textos. A decisão e o receituário são do agrônomo responsável.
+
+## Atualizar a base do Agrofit
+
+1. O Rafael baixa `agrofitprodutosformulados.csv` em dados.agricultura.gov.br (o link está no topo do script) e o arquivo fica na pasta Downloads do computador dele. Pelo app do Claude dá para pedir acesso à pasta e copiar o arquivo.
+2. `python3 -I _fonte/agrofit/build_agrofit.py CAMINHO/agrofitprodutosformulados.csv agrofit.json`
+3. Se a saída listar ativos sem grupo sugerido, amplie os dicionários `IRAC`, `FRAC` e `HRAC` do script e rode de novo.
+4. `python3 _fonte/publicar.py`, commit e push.
+
+## Fora do escopo desta versão (ideias combinadas)
+
+- Curva de satélite (NDVI/NDRE): continua no Claude, pela ClaudIA Geo, que não tem acesso externo.
+- Painel do cliente com login: hoje os painéis são páginas geradas pelo Claude, uma por produtor.
+- Exportar backup, empacotar para a Play Store.
+
+## Cuidados
+
+- O app tem que continuar abrindo sem sinal. Qualquer recurso novo deve ler do espelho local e gravar pela fila.
+- Não adicione bibliotecas carregadas de CDN em tempo de execução, porque falham offline. Guarde em `vendor/` e inclua em `_fonte/publicar.py` e no `APP` do `_fonte/sw.template.js`.
+- Não coloque segredos no repositório. A chave publicável do Supabase pode ficar no código; a segurança vem do RLS e da lista de e-mails.
+- Commits terminam com a linha de coautoria que a sessão indicar.

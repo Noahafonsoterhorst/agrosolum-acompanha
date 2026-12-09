@@ -1,3 +1,7 @@
+// Como rodar (na raiz do repositório):
+//   python3 -m http.server 8765 &   (serve o app)
+//   NODE_PATH=$(npm root -g) node _fonte/teste/teste.js
+// O Supabase é simulado; nenhum dado real é tocado.
 // Teste de ponta a ponta com o Supabase simulado: login, cadastro, visita sem sinal, reabrir sem sinal, sincronizar.
 const { chromium } = require("playwright");
 const SB = "https://muopepheczipdhyaqggz.supabase.co";
@@ -45,7 +49,7 @@ async function mock(route) {
   const res = p.locator(".i-res").first(); await res.fill("0 0,5 1 0,5"); await p.waitForTimeout(200);
   await p.click("#v-save"); await p.waitForTimeout(800);
   console.log("banco durante sem sinal:", banco.length); console.log("fila sem sinal:", (await p.textContent("#sync")).trim().slice(0, 60));
-  await p.screenshot({ path: "teste/offline.png", fullPage: false });
+  await p.screenshot({ path: "/tmp/acomp-offline.png", fullPage: false });
   // fechar e reabrir ainda sem sinal: a visita continua na fila
   await p.reload(); await p.waitForTimeout(1500);
   console.log("após reabrir sem sinal:", (await p.textContent("#sync")).trim().slice(0, 60));
@@ -54,7 +58,7 @@ async function mock(route) {
   await p.waitForTimeout(3000);
   console.log("no banco após sinal:", banco.map(r => r.colecao + "/" + (r.dados.nome || r.dados.estadio)));
   console.log("aviso:", (await p.textContent("#sync")).trim().slice(0, 40));
-  await p.screenshot({ path: "teste/online.png" });
+  await p.screenshot({ path: "/tmp/acomp-online.png" });
   console.log("erros:", erros.filter(e => !/fonts|ERR_INTERNET_DISCONNECTED|Failed to fetch|net::/i.test(e)));
   await b.close();
 })();
