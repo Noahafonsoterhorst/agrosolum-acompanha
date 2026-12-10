@@ -968,14 +968,31 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("click",e=>{if(e.target.closest("#fl-x"))mudarFiltro({p:"",f:""})});
 
+/* ===== Ordenação da lista de talhões (aa:ordem) ===== */
+const ordNome=(a,b)=>(a.t.nome||"").localeCompare(b.t.nome||"","pt-BR",{numeric:true});
+const ORDENS={
+  situacao:["Situação (pior primeiro)",(a,b)=>ORD[b.s]-ORD[a.s]||ordNome(a,b)],
+  nome:["Nome (A–Z)",ordNome],
+  fazenda:["Produtor e fazenda",(a,b)=>ordPT(a.t.produtor||"",b.t.produtor||"")||ordPT(a.t.fazenda||"",b.t.fazenda||"")||ordNome(a,b)],
+  proxima:["Próxima visita (mais urgente)",(a,b)=>(a.d?a.d.diff:1e9)-(b.d?b.d.diff:1e9)||ordNome(a,b)],
+  ultAntiga:["Última visita (mais antiga primeiro)",(a,b)=>(a.lv?.data||"0000").localeCompare(b.lv?.data||"0000")||ordNome(a,b)],
+  ultRecente:["Última visita (mais recente primeiro)",(a,b)=>(b.lv?.data||"").localeCompare(a.lv?.data||"")||ordNome(a,b)],
+  semeadura:["Semeadura (mais antiga primeiro)",(a,b)=>(a.t.semeadura||"9999").localeCompare(b.t.semeadura||"9999")||ordNome(a,b)],
+  area:["Área (maior primeiro)",(a,b)=>(parseFloat(b.t.area)||0)-(parseFloat(a.t.area)||0)||ordNome(a,b)],
+  cultivar:["Cultivar",(a,b)=>ordPT(a.t.cultivar||"~",b.t.cultivar||"~")||ordNome(a,b)]
+};
+const getOrdem=()=>{const o=LS.get("ordem","situacao");return ORDENS[o]?o:"situacao"};
+document.addEventListener("change",e=>{if(e.target.id==="ord-t"){LS.set("ordem",e.target.value);render()}});
+
 function vTalhoes(){
   if(!loaded&&!dbFailed&&!talhoes.length) return `<div class="empty">Carregando talhões…</div>`;
-  const total=allTalhoes().length,fl=getFiltro(),filtrado=!!(fl.p||fl.f);
-  const list=filtrar(allTalhoes()).map(t=>{const lv=lastVisit(t.id);return {t,s:lv?worst(lv.itens):"N/A"}}).sort((a,b)=>ORD[b.s]-ORD[a.s]||(a.t.nome||"").localeCompare(b.t.nome||""));
+  const total=allTalhoes().length,fl=getFiltro(),filtrado=!!(fl.p||fl.f),ordem=getOrdem();
+  const list=filtrar(allTalhoes()).map(t=>{const lv=lastVisit(t.id);return {t,lv,d:dueInfo(t),s:lv?worst(lv.itens):"N/A"}}).sort(ORDENS[ordem][1]);
   const cnt=s=>list.filter(x=>x.s===s).length;
   return banner()+`
   <div class="row between"><h2>Talhões acompanhados</h2><span class="small muted">${list.length}${filtrado?` de ${total}`:""} talhão(ões) · ${list.reduce((s,x)=>s+(parseFloat(x.t.area)||0),0).toLocaleString("pt-BR",{maximumFractionDigits:1})} ha</span></div>
   ${barraFiltro()}
+  ${list.length>1?`<div class="filtro row"><label>Ordenar por<select id="ord-t">${Object.entries(ORDENS).map(([k,[r]])=>`<option value="${k}" ${k===ordem?"selected":""}>${r}</option>`).join("")}</select></label></div>`:""}
   ${list.length?`<div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>`:""}
   ${list.length?list.map(({t})=>cardTalhao(t)).join(""):total?`<div class="empty"><p>Nenhum talhão com esse filtro.</p><button class="btn ghost" id="fl-x">Limpar filtro</button></div>`:`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
   ${total?cardBackup()+cardPainel():""}`;
