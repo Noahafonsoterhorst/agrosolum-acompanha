@@ -488,7 +488,7 @@ function intervalo(t,estadio){
 function dueInfo(t){
   const lv=lastVisit(t.id);let due,calc=false,primeira=false;
   if(lv){due=lv.proxima||addDays(lv.data,intervalo(t,lv.estadio));calc=!lv.proxima}
-  else if(t.semeadura&&days(t.semeadura,today())>=7){due=today();primeira=true}
+  else if(t.semeadura&&days(t.semeadura,today())>=7){due=addDays(t.semeadura,7);primeira=true} // vencimento = semeadura + 7 d: semeado há mais tempo fica mais urgente
   else return null;
   const diff=days(today(),due);
   return {due,diff,calc,primeira};
