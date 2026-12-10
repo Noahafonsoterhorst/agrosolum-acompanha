@@ -60,6 +60,7 @@ h3{font-family:var(--display);font-weight:600;font-size:1.1rem;letter-spacing:.0
 .pill[data-s="Verde"]{background:var(--ok-bg);color:var(--ok)} .pill[data-s="Amarelo"]{background:var(--warn-bg);color:var(--warn)} .pill[data-s="Vermelho"]{background:var(--bad-bg);color:var(--bad)}
 .pill.late{background:var(--bad-bg);color:var(--bad)}
 label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted);min-width:0}
+.filtro{margin:4px 0 10px}.filtro label{flex:1 1 140px}
 input,select,textarea{font:inherit;font-weight:400;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 11px;width:100%;min-width:0}
 textarea{min-height:72px;resize:vertical}
 .btn{font-family:var(--display);font-weight:600;font-size:1.05rem;letter-spacing:.05em;text-transform:uppercase;border-radius:8px;padding:11px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
@@ -905,7 +906,7 @@ function proximoDaRota(depoisDe){const r=getRota();if(!r)return null;const ids=r
 
 /* ===== Navegação ===== */
 const ROUTES=["rota","talhoes","visita","cadastro","detalhe","relatorio","aplicacao","safra","clientes"];
-function go(v){if(v==="clientes")recarregarClientes();view=v;copyOpen=false;if(location.hash!=="#"+v)location.hash=v;render();scrollTo(0,0)}
+function go(v){if(v==="clientes")recarregarClientes();rotaSel=null;view=v;copyOpen=false;if(location.hash!=="#"+v)location.hash=v;render();scrollTo(0,0)}
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ROUTES.includes(h)&&h!==view){view=h;render()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){if(b.dataset.go==="visita")startDraft(b.dataset.tid||sel);go(b.dataset.go)}});
 
@@ -935,15 +936,49 @@ function cardTalhao(t,extra=""){
     ${urgente(dd)?`<div class="row">${duePill(dd)}</div>`:dd?`<span class="small muted">Próxima visita: ${fmt(dd.due)}${dd.calc?" (calculada pelo estádio)":""}</span>`:""}${extra}
   </button>`;
 }
+/* ===== Filtro por produtor e fazenda (Talhões e montagem da rota) =====
+   Guardado em aa:filtro; lê só do espelho local, funciona sem sinal. */
+const ordPT=(a,b)=>a.localeCompare(b,"pt-BR");
+function getFiltro(){
+  const f=LS.get("filtro",{p:"",f:""}),ts=allTalhoes();
+  const prods=new Set(ts.map(t=>t.produtor||""));
+  if(f.p&&!prods.has(f.p))f.p="";
+  if(f.f&&!ts.some(t=>(!f.p||t.produtor===f.p)&&t.fazenda===f.f))f.f="";
+  return f;
+}
+function filtrar(ts){const f=getFiltro();return ts.filter(t=>(!f.p||t.produtor===f.p)&&(!f.f||t.fazenda===f.f))}
+function barraFiltro(){
+  const ts=allTalhoes(),f=getFiltro();
+  const prods=[...new Set(ts.map(t=>t.produtor||"").filter(Boolean))].sort(ordPT);
+  const fazs=[...new Set(ts.filter(t=>!f.p||t.produtor===f.p).map(t=>t.fazenda||"").filter(Boolean))].sort(ordPT);
+  if(prods.length<2&&fazs.length<2)return "";
+  return `<div class="filtro row">
+    <label>Produtor<select id="fl-p"><option value="">Todos</option>${prods.map(p=>`<option ${p===f.p?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+    <label>Fazenda<select id="fl-f"><option value="">Todas</option>${fazs.map(z=>`<option ${z===f.f?"selected":""}>${esc(z)}</option>`).join("")}</select></label>
+    ${f.p||f.f?`<button class="btn ghost" id="fl-x" style="padding:6px 10px;font-size:.9rem">Limpar</button>`:""}</div>`;
+}
+var rotaSel=null; // marcações da rota em edição, preservadas ao trocar o filtro
+function mudarFiltro(f){
+  if(view==="rota")rotaSel=new Set([...document.querySelectorAll(".rp:checked")].map(x=>x.value));
+  LS.set("filtro",f);render();
+}
+document.addEventListener("change",e=>{
+  if(e.target.id==="fl-p")mudarFiltro({p:e.target.value,f:""});
+  else if(e.target.id==="fl-f")mudarFiltro({p:getFiltro().p,f:e.target.value});
+});
+document.addEventListener("click",e=>{if(e.target.closest("#fl-x"))mudarFiltro({p:"",f:""})});
+
 function vTalhoes(){
   if(!loaded&&!dbFailed&&!talhoes.length) return `<div class="empty">Carregando talhões…</div>`;
-  const list=allTalhoes().map(t=>{const lv=lastVisit(t.id);return {t,s:lv?worst(lv.itens):"N/A"}}).sort((a,b)=>ORD[b.s]-ORD[a.s]||(a.t.nome||"").localeCompare(b.t.nome||""));
+  const total=allTalhoes().length,fl=getFiltro(),filtrado=!!(fl.p||fl.f);
+  const list=filtrar(allTalhoes()).map(t=>{const lv=lastVisit(t.id);return {t,s:lv?worst(lv.itens):"N/A"}}).sort((a,b)=>ORD[b.s]-ORD[a.s]||(a.t.nome||"").localeCompare(b.t.nome||""));
   const cnt=s=>list.filter(x=>x.s===s).length;
   return banner()+`
-  <div class="row between"><h2>Talhões acompanhados</h2><span class="small muted">${list.length} talhão(ões)</span></div>
+  <div class="row between"><h2>Talhões acompanhados</h2><span class="small muted">${list.length}${filtrado?` de ${total}`:""} talhão(ões) · ${list.reduce((s,x)=>s+(parseFloat(x.t.area)||0),0).toLocaleString("pt-BR",{maximumFractionDigits:1})} ha</span></div>
+  ${barraFiltro()}
   ${list.length?`<div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>`:""}
-  ${list.length?list.map(({t})=>cardTalhao(t)).join(""):`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
-  ${list.length?cardBackup()+cardPainel():""}`;
+  ${list.length?list.map(({t})=>cardTalhao(t)).join(""):total?`<div class="empty"><p>Nenhum talhão com esse filtro.</p><button class="btn ghost" id="fl-x">Limpar filtro</button></div>`:`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
+  ${total?cardBackup()+cardPainel():""}`;
 }
 
 /* ===== Cópia de segurança (backup) =====
@@ -1061,12 +1096,17 @@ function vRota(){
   const ts=allTalhoes();const r=getRota();
   if(!ts.length) return banner()+`<div class="empty"><p>Cadastre talhões para montar a rota do dia.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`;
   if(!r||r.editando){
-    const sug=ts.map(t=>({t,d:dueInfo(t)})).filter(x=>urgente(x.d)).sort((a,b)=>a.d.diff-b.d.diff);
+    const sugTodos=ts.map(t=>({t,d:dueInfo(t)})).filter(x=>urgente(x.d)).sort((a,b)=>a.d.diff-b.d.diff);
+    const marcados=rotaSel||new Set(r?.ids||(r?[]:sugTodos.map(x=>x.t.id)));
+    const vis=filtrar(ts),visIds=new Set(vis.map(t=>t.id));
+    const sug=sugTodos.filter(x=>visIds.has(x.t.id));
     const sugIds=new Set(sug.map(x=>x.t.id));
-    const marcados=new Set(r?.ids||(r?[]:[...sugIds]));
-    const byFaz={};for(const t of ts)(byFaz[(t.produtor||"")+" · "+(t.fazenda||"")]=byFaz[(t.produtor||"")+" · "+(t.fazenda||"")]||[]).push(t);
+    const ocultos=[...marcados].filter(id=>!visIds.has(id)&&T(id));
+    const byFaz={};for(const t of vis)(byFaz[(t.produtor||"")+" · "+(t.fazenda||"")]=byFaz[(t.produtor||"")+" · "+(t.fazenda||"")]||[]).push(t);
     return banner()+`<h2>Montar a rota de ${fmt(today())}</h2>
     <p class="small muted">Monte a rota com internet, antes de sair. Marque os talhões que vai visitar hoje, na ordem em que vai passar. Depois você ajusta a ordem.</p>
+    ${barraFiltro()}
+    ${ocultos.length?`<div class="small muted">Mais ${ocultos.length} talhão(ões) marcado(s) fora deste filtro continuam na rota.</div>${ocultos.map(id=>`<input type="checkbox" class="rp" value="${esc(id)}" checked hidden>`).join("")}`:""}
     ${sug.length?`<div class="card"><div class="row between"><h3>Sugeridos para hoje</h3><span class="small muted">${sug.length} talhão(ões) com visita vencida ou a vencer em até 3 dias</span></div>
       <div class="pick">${sug.map(({t,d})=>`<label><input type="checkbox" class="rp" id="rs-${esc(t.id)}" value="${esc(t.id)}" ${marcados.has(t.id)?"checked":""}><span class="info" style="flex:1;min-width:0"><b>${esc(t.nome)}</b> <span class="small muted">· ${esc(t.fazenda)} · ${esc(t.cultura)}</span></span>${duePill(d)}</label>`).join("")}</div></div>`:`<div class="sync ok"><span>Nenhum talhão com visita vencida ou a vencer nos próximos 3 dias.</span></div>`}
     <div class="card"><h3>Todos os talhões</h3>${Object.keys(byFaz).sort().map(f=>`<h3>${esc(f)}</h3><div class="pick">${byFaz[f].filter(t=>!sugIds.has(t.id)).map(t=>`<label><input type="checkbox" class="rp" id="rp-${esc(t.id)}" value="${esc(t.id)}" ${marcados.has(t.id)?"checked":""}><span><b>${esc(t.nome)}</b> <span class="small muted">· ${esc(t.cultura)} · ${esc(t.area||"—")} ha</span></span></label>`).join("")||`<span class="small muted">Todos já estão nas sugestões.</span>`}</div>`).join("")}
@@ -1282,9 +1322,9 @@ function bind(){
   const rok=$("#r-dup-ok"); if(rok) rok.onclick=()=>{const v=allVisitas().find(x=>x.id===viewVisita);draftFromVisit(v,$("#r-dest").value);view="visita";location.hash="visita";copyOpen=false;render();scrollTo(0,0)};
   const ro=$("#rota-ok"); if(ro) ro.onclick=()=>{const prev=getRota();const chk=[...document.querySelectorAll(".rp:checked")].map(x=>x.value);if(!chk.length){toast("Marque pelo menos um talhão.");return}
     const uniq=[...new Set(chk)];const keep=(prev?.ids||[]).filter(id=>uniq.includes(id));const novos=uniq.filter(id=>!keep.includes(id));
-    setRota({data:today(),ids:keep.length?keep.concat(ordenarRota(novos)):ordenarRota(novos)});render()};
-  const rcan=$("#rota-cancel"); if(rcan) rcan.onclick=()=>{const r=getRota();if(r){delete r.editando;setRota(r)}render()};
-  const re=$("#rota-edit"); if(re) re.onclick=()=>{const r=getRota();r.editando=true;setRota(r);render()};
+    setRota({data:today(),ids:keep.length?keep.concat(ordenarRota(novos)):ordenarRota(novos)});rotaSel=null;render()};
+  const rcan=$("#rota-cancel"); if(rcan) rcan.onclick=()=>{const r=getRota();if(r){delete r.editando;setRota(r)}rotaSel=null;render()};
+  const re=$("#rota-edit"); if(re) re.onclick=()=>{const r=getRota();r.editando=true;setRota(r);rotaSel=null;render()};
   document.querySelectorAll("[data-up],[data-down]").forEach(b=>b.onclick=()=>{const r=getRota();r.ids=r.ids.filter(id=>T(id));const i=+(b.dataset.up??b.dataset.down),j=b.dataset.up!=null?i-1:i+1;if(j<0||j>=r.ids.length)return;[r.ids[i],r.ids[j]]=[r.ids[j],r.ids[i]];setRota(r);render()});
   bindAplicacao();bindCroqui();bindCadPerim();
   if(view!=="cadastro")cadPer=null;
