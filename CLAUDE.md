@@ -77,6 +77,7 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 
 ### Telas e recursos de campo (em `index.html`)
 - **Filtro e ordenação em Talhões:** filtro por produtor e fazenda (`aa:filtro`, também na montagem da rota; marcações fora do filtro continuam na rota) e "Ordenar por" (`aa:ordem`, objeto `ORDENS`).
+- **Mais perto de mim** (ordem `perto`): pega o GPS do celular (funciona sem sinal), guarda em `aa:pos` e mede a distância até a borda do perímetro de cada talhão (`distTalhao()`; 0 = "Você está dentro"). Talhões sem perímetro vão para o fim. O botão "Atualizar" pede posição nova; ao escolher a ordem, só pede GPS se a posição tiver mais de 5 min.
 - **Próxima visita:** `dueInfo()`. Sem visita e semeadura há 7 dias ou mais = "primeira visita pendente", com vencimento em semeadura + 7 dias.
 - **Fotos da visita:** botão "Tirar foto" (`capture="environment"`, câmera direta) e "Da galeria"; o × remove a foto do rascunho.
 - **Aplicação:** "+ Adicionar outro produto à calda" guarda o produto em `aplDraft.itens`; ao salvar, cada produto vira um registro (ver formato de `aplicacoes`).

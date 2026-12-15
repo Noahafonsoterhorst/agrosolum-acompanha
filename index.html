@@ -959,13 +959,13 @@ function banner(){
   if(dbFailed||!online) return `<div class="banner">Sem conexão. Você pode registrar visitas normalmente: elas ficam guardadas no celular e são enviadas quando o sinal voltar.</div>`;
   return "";
 }
-function cardTalhao(t,extra=""){
+function cardTalhao(t,extra="",dist){
   const lv=lastVisit(t.id),s=lv?worst(lv.itens):"N/A";
   const dae=t.semeadura?days(t.semeadura,today()):null;
   const dd=dueInfo(t);
   return `<button class="card talhao" data-s="${s}" data-open="${esc(t.id)}">
     <div class="row between"><span class="nome">${esc(t.nome)}</span><span class="pill" data-s="${s}">${s==="N/A"?"sem visita":s}</span></div>
-    <div class="small muted">${esc(t.produtor)} · ${esc(t.fazenda)}${t._pend?" · <b>aguardando envio</b>":""}</div>
+    <div class="small muted">${esc(t.produtor)} · ${esc(t.fazenda)}${t._pend?" · <b>aguardando envio</b>":""}${dist!==undefined?` · <b>${dist==null?"sem perímetro":fmtDist(dist)}</b>`:""}</div>
     <div class="kv"><span>${esc(t.cultura)} <b>${esc(t.cultivar||"")}</b></span><span>Área <b>${esc(t.area||"—")} ha</b></span>${dae!=null?`<span>Semeada há <b>${dae} d</b></span>`:""}<span>Última visita <b>${lv?fmt(lv.data)+" · "+esc(lv.estadio):"—"}</b></span></div>
     ${urgente(dd)?`<div class="row">${duePill(dd)}</div>`:dd?`<span class="small muted">Próxima visita: ${fmt(dd.due)}${dd.calc?" (calculada pelo estádio)":""}</span>`:""}${extra}
   </button>`;
@@ -1002,6 +1002,44 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("click",e=>{if(e.target.closest("#fl-x"))mudarFiltro({p:"",f:""})});
 
+/* ===== Proximidade: GPS do celular (funciona sem sinal) x perímetro cadastrado =====
+   Distância em metros até a borda do polígono; 0 = dentro. Sem perímetro = null (vai para o fim). */
+var minhaPos=LS.get("pos",null),gpsBusy=false;const distCache=new Map();
+function distTalhao(t){
+  if(!minhaPos)return null;
+  const k=t.id+"|"+(t.atualizado||"")+"|"+minhaPos.t;if(distCache.has(k))return distCache.get(k);
+  const per=perimDe(t);let d=null;
+  if(per?.rings?.length){
+    const pt=[minhaPos.lon,minhaPos.lat];
+    if(dentro(pt,per.rings))d=0;else{
+      const kx=111320*Math.cos(minhaPos.lat*Math.PI/180),ky=110540;let m=Infinity;
+      for(const r of per.rings)for(let i=0;i+1<r.length;i++){
+        const ax=(r[i][0]-pt[0])*kx,ay=(r[i][1]-pt[1])*ky,bx=(r[i+1][0]-pt[0])*kx,by=(r[i+1][1]-pt[1])*ky;
+        const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0;
+        m=Math.min(m,Math.hypot(ax+u*dx,ay+u*dy));
+      }
+      d=isFinite(m)?m:null;
+    }
+  }
+  distCache.set(k,d);return d;
+}
+const fmtDist=d=>d==null?"":d===0?"Você está dentro":d<1000?`a ${Math.round(d/10)*10} m`:`a ${(d/1000).toLocaleString("pt-BR",{maximumFractionDigits:d<10000?1:0})} km`;
+function pegarPos(novo){
+  if(!navigator.geolocation){toast("Este aparelho não informa a localização.");return}
+  if(gpsBusy)return;gpsBusy=true;render();
+  navigator.geolocation.getCurrentPosition(p=>{
+    gpsBusy=false;minhaPos={lat:p.coords.latitude,lon:p.coords.longitude,prec:Math.round(p.coords.accuracy),t:Date.now()};
+    LS.set("pos",minhaPos);distCache.clear();render();
+  },e=>{gpsBusy=false;toast(e.code===1?"Localização negada. Libere o acesso à localização para o app.":"Não consegui pegar o GPS. Tente de novo em área aberta.");render()},
+  {enableHighAccuracy:true,timeout:25000,maximumAge:novo?0:30000});
+}
+document.addEventListener("click",e=>{if(e.target.closest("#gps-up"))pegarPos(true)});
+function barraGPS(){
+  const idade=minhaPos?Math.round((Date.now()-minhaPos.t)/60000):null;
+  const quando=idade==null?"":idade<1?"agora":idade<60?`há ${idade} min`:idade<1440?`há ${Math.round(idade/60)} h`:`há ${Math.round(idade/1440)} d`;
+  return `<div class="filtro row between"><span class="small muted">${gpsBusy?"Pegando a localização…":minhaPos?`Posição de ${quando} (±${minhaPos.prec} m). Talhões sem perímetro ficam no fim.`:"Sem posição ainda."}</span><button class="btn ghost" id="gps-up" style="padding:6px 10px;font-size:.9rem" ${gpsBusy?"disabled":""}>${minhaPos?"Atualizar":"Usar minha localização"}</button></div>`;
+}
+
 /* ===== Ordenação da lista de talhões (aa:ordem) ===== */
 const ordNome=(a,b)=>(a.t.nome||"").localeCompare(b.t.nome||"","pt-BR",{numeric:true});
 const ORDENS={
@@ -1013,22 +1051,24 @@ const ORDENS={
   ultRecente:["Última visita (mais recente primeiro)",(a,b)=>(b.lv?.data||"").localeCompare(a.lv?.data||"")||ordNome(a,b)],
   semeadura:["Semeadura (mais antiga primeiro)",(a,b)=>(a.t.semeadura||"9999").localeCompare(b.t.semeadura||"9999")||ordNome(a,b)],
   area:["Área (maior primeiro)",(a,b)=>(parseFloat(b.t.area)||0)-(parseFloat(a.t.area)||0)||ordNome(a,b)],
-  cultivar:["Cultivar",(a,b)=>ordPT(a.t.cultivar||"~",b.t.cultivar||"~")||ordNome(a,b)]
+  cultivar:["Cultivar",(a,b)=>ordPT(a.t.cultivar||"~",b.t.cultivar||"~")||ordNome(a,b)],
+  perto:["Mais perto de mim",(a,b)=>(a.dist??1e12)-(b.dist??1e12)||ordNome(a,b)]
 };
 const getOrdem=()=>{const o=LS.get("ordem","situacao");return ORDENS[o]?o:"situacao"};
-document.addEventListener("change",e=>{if(e.target.id==="ord-t"){LS.set("ordem",e.target.value);render()}});
+document.addEventListener("change",e=>{if(e.target.id==="ord-t"){LS.set("ordem",e.target.value);render();if(e.target.value==="perto"&&(!minhaPos||Date.now()-minhaPos.t>300000))pegarPos()}});
 
 function vTalhoes(){
   if(!loaded&&!dbFailed&&!talhoes.length) return `<div class="empty">Carregando talhões…</div>`;
   const total=allTalhoes().length,fl=getFiltro(),filtrado=!!(fl.p||fl.f),ordem=getOrdem();
-  const list=filtrar(allTalhoes()).map(t=>{const lv=lastVisit(t.id);return {t,lv,d:dueInfo(t),s:lv?worst(lv.itens):"N/A"}}).sort(ORDENS[ordem][1]);
+  const list=filtrar(allTalhoes()).map(t=>{const lv=lastVisit(t.id);return {t,lv,d:dueInfo(t),s:lv?worst(lv.itens):"N/A",dist:ordem==="perto"?distTalhao(t):null}}).sort(ORDENS[ordem][1]);
   const cnt=s=>list.filter(x=>x.s===s).length;
   return banner()+`
   <div class="row between"><h2>Talhões acompanhados</h2><span class="small muted">${list.length}${filtrado?` de ${total}`:""} talhão(ões) · ${list.reduce((s,x)=>s+(parseFloat(x.t.area)||0),0).toLocaleString("pt-BR",{maximumFractionDigits:1})} ha</span></div>
   ${barraFiltro()}
   ${list.length>1?`<div class="filtro row"><label>Ordenar por<select id="ord-t">${Object.entries(ORDENS).map(([k,[r]])=>`<option value="${k}" ${k===ordem?"selected":""}>${r}</option>`).join("")}</select></label></div>`:""}
+  ${ordem==="perto"&&list.length?barraGPS():""}
   ${list.length?`<div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>`:""}
-  ${list.length?list.map(({t})=>cardTalhao(t)).join(""):total?`<div class="empty"><p>Nenhum talhão com esse filtro.</p><button class="btn ghost" id="fl-x">Limpar filtro</button></div>`:`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
+  ${list.length?list.map(({t,dist})=>cardTalhao(t,"",ordem==="perto"?dist:undefined)).join(""):total?`<div class="empty"><p>Nenhum talhão com esse filtro.</p><button class="btn ghost" id="fl-x">Limpar filtro</button></div>`:`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
   ${total?cardBackup()+cardPainel():""}`;
 }
 
