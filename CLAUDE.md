@@ -75,6 +75,13 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 - No app: cartão "Painel do cliente" no fim de Talhões abre a tela `clientes` (precisa de sinal). Liga e-mail a produtor, copia o convite (link + e-mail; a senha o Rafael passa à parte), abre a prévia e remove acesso.
 - O service worker guarda `index.html` e `painel.html` em chaves separadas: uma tela nunca substitui a outra na cópia sem sinal.
 
+### Telas e recursos de campo (em `index.html`)
+- **Filtro e ordenação em Talhões:** filtro por produtor e fazenda (`aa:filtro`, também na montagem da rota; marcações fora do filtro continuam na rota) e "Ordenar por" (`aa:ordem`, objeto `ORDENS`).
+- **Próxima visita:** `dueInfo()`. Sem visita e semeadura há 7 dias ou mais = "primeira visita pendente", com vencimento em semeadura + 7 dias.
+- **Fotos da visita:** botão "Tirar foto" (`capture="environment"`, câmera direta) e "Da galeria"; o × remove a foto do rascunho.
+- **Aplicação:** "+ Adicionar outro produto à calda" guarda o produto em `aplDraft.itens`; ao salvar, cada produto vira um registro (ver formato de `aplicacoes`).
+- **Relatório do dia** (tela `dia`, `vDia()`/`diaText()`): visitas de uma data (padrão hoje), por produtor e fazenda, com filtro de produtor para mandar a cada um. Mostra só itens amarelos e vermelhos, recomendações, próxima visita e as aplicações do dia. Lê do celular, funciona sem sinal. Entra pela Rota do dia e pelo relatório da visita.
+
 ### Backup (bloco "Cópia de segurança" em `index.html`)
 - Cartão no fim da tela Talhões (`cardBackup()`), visível quando há talhão. O botão fica destacado se a última cópia tem 7 dias ou mais (`aa:ultimoBackup`).
 - `exportarBackup()` lê só do celular (espelho + fila), então funciona sem sinal. No celular abre o compartilhamento (`navigator.share`); sem ele, baixa o arquivo.
@@ -99,7 +106,9 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 ### Formatos dos registros (campo `dados`)
 - **talhoes:** `produtor, fazenda, nome, area, cultura (Soja|Milho|Feijão), safra, cultivar, semeadura (AAAA-MM-DD), tecnologia, sistema (Sequeiro|Pivô), perimetro (JSON em texto: {nome, rings:[[[lon,lat],...]]}), fechamento, criado, atualizado`
 - **visitas:** `talhaoId, data, estadio, tecnico, chuva, itens[{pilar,item,nivel,resultado,media,situacao,obs}], recomendacoes, proxima, fotos[{id,url}], pontos[{x:lon,y:lat,prec?}], cultura, criado`
-- **aplicacoes:** `talhaoId, data, tipo, alvo, alvoCient, produto, registro, ingrediente, tox, amb, dose, unidade, grupo, grupoAuto, volume, vento, temp, ur, receituario, obs, semRegistro, estadio, cultura, criado`
+- **aplicacoes:** `talhaoId, data, tipo, alvo, alvoCient, produto, registro, ingrediente, tox, amb, dose, unidade, grupo, grupoAuto, volume, vento, temp, ur, receituario, obs, semRegistro, estadio, cultura, calda?, caldaN?, criado`
+  - Um registro por produto. Uma calda com vários produtos vira vários registros com o mesmo `calda` (`c-…`) e `caldaN` = número de produtos; volume, clima, receituário e observação se repetem em todos. Registro sem `calda` é aplicação de um produto só.
+  - A rotação (`rotacao()`) junta os grupos dos registros da mesma calda e conta a calda como uma aplicação.
 - **referencias:** id = chave da ficha; `{url, fonte, assetId}` (foto de referência por praga ou doença)
 
 ## Regras técnicas (não invente números)
