@@ -424,7 +424,8 @@ function cacheSave(){LS.set("talhoes",talhoes);LS.set("visitas",srvVisitas.slice
 function allTalhoes(){const m=new Map(talhoes.map(t=>[t.id,t]));for(const q of fila)if(q.tipo==="talhao")m.set(q.id,{...q.dados,id:q.id,_pend:true});return [...m.values()]}
 const urls=new Map();
 function fotoURLs(q){return (q.blobs||[]).map((b,i)=>{const k=q.qid+":"+i;if(!urls.has(k))urls.set(k,URL.createObjectURL(b));return {url:urls.get(k)}})}
-function allVisitas(){const m=new Map(srvVisitas.map(v=>[v.id,v]));for(const q of fila)if(q.tipo==="visita"&&!m.has(q.id))m.set(q.id,{...q.dados,id:q.id,_pend:true,fotos:fotoURLs(q)});return [...m.values()]}
+function fotosBase(q){const f=q.dados.fotos||[];return f.slice(0,f.length-(q.enviadas||0))} // fotos já enviadas antes (visita editada), sem as que vieram dos blobs desta fila
+function allVisitas(){const m=new Map(srvVisitas.map(v=>[v.id,v]));for(const q of fila)if(q.tipo==="visita")m.set(q.id,{...q.dados,id:q.id,_pend:true,fotos:fotosBase(q).concat(fotoURLs(q))});return [...m.values()]}
 const T=id=>allTalhoes().find(x=>x.id===id);
 function lastVisit(tid){return allVisitas().filter(v=>v.talhaoId===tid).sort((a,b)=>(b.data||"").localeCompare(a.data||"")||(b.criado||"").localeCompare(a.criado||""))[0]}
 
@@ -482,16 +483,13 @@ function renderSync(){
 /* ===== Vencimento das visitas (frequência do plano) ===== */
 const CRIT={Soja:["R1–R2","R3–R4","R5–R6"],Milho:["V9–VT","R1","R2–R3"],"Feijão":["R5","R6","R7–R8"]};
 const addDays=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
-function intervalo(t,estadio){
-  const safra=t.safra||"",piv=t.sistema==="Pivô";
-  if(t.cultura==="Feijão"&&(/Seca|Safrinha/.test(safra)||piv))return 7;
-  if(t.cultura==="Milho"&&/Safrinha/.test(safra))return 7;
-  return (CRIT[t.cultura]||[]).includes(estadio)?7:12;
-}
+/* Frequência de visitas: 8 dias em qualquer fase e cultura (decisão do Rafael, dez/2026; antes era 7 nas fases críticas e 12 no restante). */
+const INTERVALO=8;
+function intervalo(t,estadio){return INTERVALO}
 function dueInfo(t){
   const lv=lastVisit(t.id);let due,calc=false,primeira=false;
   if(lv){due=lv.proxima||addDays(lv.data,intervalo(t,lv.estadio));calc=!lv.proxima}
-  else if(t.semeadura&&days(t.semeadura,today())>=7){due=addDays(t.semeadura,7);primeira=true} // vencimento = semeadura + 7 d: semeado há mais tempo fica mais urgente
+  else if(t.semeadura&&days(t.semeadura,today())>=INTERVALO){due=addDays(t.semeadura,INTERVALO);primeira=true} // vencimento = semeadura + 8 d: semeado há mais tempo fica mais urgente
   else return null;
   const diff=days(today(),due);
   return {due,diff,calc,primeira};
@@ -1228,6 +1226,19 @@ function draftFromVisit(v,tid){
   const t=T(tid);startDraft(tid);draft.estadio=v.estadio;draft.chuva=v.chuva||"";draft.recomendacoes=v.recomendacoes||"";draft.proxima=v.proxima||"";draft.copiadaDe=v.id;
   for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o&&(o.resultado||o.situacao!=="N/A"))draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,manual:true}}
 }
+/* Editar visita: abre o rascunho com os dados da visita; ao salvar, grava com o MESMO id (substitui).
+   Visita ainda na fila: a entrada antiga sai da fila e as fotos não enviadas passam para o rascunho. */
+function draftEditar(v){
+  const t=T(v.talhaoId);if(!t)return false;
+  startDraft(v.talhaoId);
+  Object.assign(draft,{editId:v.id,criado:v.criado,data:v.data||today(),estadio:v.estadio||"",tecnico:v.tecnico||draft.tecnico,chuva:v.chuva||"",recomendacoes:v.recomendacoes||"",proxima:v.proxima||"",pontos:(v.pontos||[]).slice(),fotosOld:[]});
+  for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o&&(o.resultado||o.obs||o.situacao!=="N/A"))draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,manual:false}} // manual:false: ao mudar a contagem, a cor é sugerida de novo
+  const q=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).pop();
+  if(q){draft.filaQid=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).map(x=>x.qid);draft.fotosOld=(q.dados.fotos||[]).slice();
+    draft.fotos=(q.blobs||[]).slice(q.enviadas||0).map(b=>({blob:b,url:URL.createObjectURL(b)}))}
+  else draft.fotosOld=(v.fotos||[]).filter(f=>f.id||f.url).slice();
+  return true;
+}
 function itensFor(cultura,estadio){
   const base=(P[cultura]?.estadios[estadio]||[]).map((x,i)=>({k:estadio+"#"+i,pilar:x[0],item:x[1],metodo:x[2],nivel:x[3],lim:x[4]||null}));
   return base.concat(SEMPRE.map((x,i)=>({k:"sempre#"+i,pilar:x[0],item:x[1],metodo:x[2],nivel:x[3],lim:null})));
@@ -1239,11 +1250,12 @@ function vVisita(){
   const t=ts.find(x=>x.id===draft.talhaoId)||ts[0]; draft.talhaoId=t.id;
   const est=Object.keys(P[t.cultura]?.estadios||{});
   const dae=t.semeadura?days(t.semeadura,draft.data):null;
-  return banner()+`<h2>Nova visita</h2>
+  return banner()+`<h2>${draft.editId?"Editar visita":"Nova visita"}</h2>
+  ${draft.editId?`<div class="banner">Você está editando a visita de ${fmt(draft.data)}. Ao salvar, ela substitui a anterior.</div>`:""}
   ${draft.copiadaDe?`<div class="banner">Visita copiada de outro talhão. Revise cada contagem antes de salvar: os valores são do talhão de origem.</div>`:""}
   <div class="card">
     <div class="grid2">
-      <label>Talhão<select id="v-talhao">${ts.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?"selected":""}>${esc(x.nome)} · ${esc(x.fazenda)}</option>`).join("")}</select></label>
+      <label>Talhão<select id="v-talhao" ${draft.editId?"disabled":""}>${ts.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?"selected":""}>${esc(x.nome)} · ${esc(x.fazenda)}</option>`).join("")}</select></label>
       <label>Data da visita<input id="v-data" type="date" value="${esc(draft.data)}"></label>
       <label>Técnico<input id="v-tecnico" value="${esc(draft.tecnico)}"></label>
       <label>Chuva desde a última visita (mm)<input id="v-chuva" inputmode="decimal" value="${esc(draft.chuva)}"></label>
@@ -1272,7 +1284,7 @@ function vVisita(){
     <div class="row"><label class="btn fupb">📷 Tirar foto<input id="v-cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn ghost fupb">Da galeria<input id="v-fotos" type="file" accept="image/*" multiple hidden></label></div>
     <div class="photos" id="ph">${fotosHtml()}</div>
     <div class="row"><span>Situação geral:</span><span class="pill" id="v-geral" data-s="${worst(Object.values(draft.itens))}">${worst(Object.values(draft.itens))}</span></div>
-    <div class="row"><button class="btn" id="v-save">Salvar visita</button><button class="btn ghost" id="v-cancel" data-go="talhoes">Descartar</button></div>
+    <div class="row"><button class="btn" id="v-save">${draft.editId?"Salvar alterações":"Salvar visita"}</button>${draft.editId?`<button class="btn ghost" id="v-cancel-ed">Cancelar edição</button>`:`<button class="btn ghost" id="v-cancel" data-go="talhoes">Descartar</button>`}</div>
   </div>`:`<div class="empty">Escolha o estádio médio da lavoura para abrir o checklist daquela fase.</div>`}`;
 }
 function vFicha(f){
@@ -1338,7 +1350,7 @@ function vRelatorio(){
   ${v._pend?`<div class="banner">Esta visita está guardada no celular e ainda não foi enviada. O relatório já pode ser copiado.</div>`:""}
   ${prox?`<button class="btn" data-go="visita" data-tid="${esc(prox)}">Próximo talhão da rota: ${esc(T(prox).nome)}</button>`:""}
   <div class="card"><div class="report" id="r-text">${esc(reportText(v))}</div>
-  <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button><button class="btn ghost" id="r-dia">Relatório do dia</button>${irmaos.length?`<button class="btn ghost" id="r-dup">Copiar visita para outro talhão</button>`:""}${v._pend?"":`<button class="btn danger" id="r-del">Excluir visita</button>`}</div>
+  <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button><button class="btn ghost" id="r-edit">Editar visita</button><button class="btn ghost" id="r-dia">Relatório do dia</button>${irmaos.length?`<button class="btn ghost" id="r-dup">Copiar visita para outro talhão</button>`:""}${v._pend?"":`<button class="btn danger" id="r-del">Excluir visita</button>`}</div>
   ${copyOpen?`<div class="card" style="background:var(--sunk)"><label>Talhão de destino (mesma cultura)<select id="r-dest">${irmaos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} · ${esc(x.fazenda)}</option>`).join("")}</select></label><div class="row"><button class="btn" id="r-dup-ok">Abrir cópia para revisar</button><button class="btn ghost" id="r-dup-no">Cancelar</button></div></div>`:""}
   <div id="r-confirm"></div>
   ${v.fotos?.length?`<div class="photos">${v.fotos.map(f=>`<img src="${esc(f.url)}" alt="Foto da visita">`).join("")}</div>`:""}</div>`;
@@ -1431,6 +1443,8 @@ function bind(){
   const de=$("#d-edit"); if(de) de.onclick=()=>{window._edit=true;go("cadastro")};
   const dd=$("#d-del"); if(dd) dd.onclick=()=>confirmBox("#d-confirm","Excluir o talhão e todas as visitas dele? Precisa de internet.",delTalhao);
   const rb=$("#r-back"); if(rb) rb.onclick=()=>{const v=allVisitas().find(x=>x.id===viewVisita);sel=v?.talhaoId;go("detalhe")};
+  const red=$("#r-edit"); if(red) red.onclick=()=>{const v=allVisitas().find(x=>x.id===viewVisita);if(!v||!draftEditar(v)){toast("Não foi possível abrir a visita para edição.");return}view="visita";location.hash="visita";copyOpen=false;render();scrollTo(0,0)};
+  const vce=$("#v-cancel-ed"); if(vce) vce.onclick=()=>{const id=draft?.editId;draft=null;if(id){viewVisita=id;go("relatorio")}else go("talhoes")};
   const rdia=$("#r-dia"); if(rdia) rdia.onclick=()=>{const v=allVisitas().find(x=>x.id===viewVisita);diaData=v?.data||today();diaProd="";go("dia")};
   const ddt=$("#dia-data"); if(ddt) ddt.onchange=()=>{diaData=ddt.value||today();render()};
   const dp=$("#dia-prod"); if(dp) dp.onchange=()=>{diaProd=dp.value;render()};
@@ -1494,21 +1508,26 @@ async function addFotos(e){
   const ph=$("#ph"); if(ph) ph.innerHTML=fotosHtml(); e.target.value="";
   toast(`${files.length===1?"Foto adicionada":files.length+" fotos adicionadas"}. Total: ${draft.fotos.length}.`);
 }
-function fotosHtml(){return draft.fotos.map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto ${i+1} da visita"><button type="button" class="ph-x" data-ph-x="${i}" aria-label="Remover foto ${i+1}">×</button></span>`).join("")}
+function fotosHtml(){return (draft.fotosOld||[]).map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto já registrada ${i+1}"><button type="button" class="ph-x" data-ph-old="${i}" aria-label="Remover foto já registrada ${i+1}">×</button></span>`).join("")+draft.fotos.map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto ${i+1} da visita"><button type="button" class="ph-x" data-ph-x="${i}" aria-label="Remover foto ${i+1}">×</button></span>`).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-old]");if(!b||!draft?.fotosOld)return;
+  const i=+b.dataset.phOld;if(!draft.fotosOld[i]||!confirm("Remover esta foto da visita?"))return;draft.fotosOld.splice(i,1);const ph=$("#ph");if(ph)ph.innerHTML=fotosHtml()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-x]");if(!b||!draft)return;
   const i=+b.dataset.phX,f=draft.fotos[i];if(!f)return;if(!confirm("Remover esta foto da visita?"))return;
   try{URL.revokeObjectURL(f.url)}catch{}draft.fotos.splice(i,1);const ph=$("#ph");if(ph)ph.innerHTML=fotosHtml()});
 async function saveVisita(){
   const t=T(draft.talhaoId);
   const itens=itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||""}});
-  const id="v-"+uid();
-  const dados={talhaoId:t.id,data:draft.data,estadio:draft.estadio,tecnico:draft.tecnico,chuva:draft.chuva,itens,recomendacoes:draft.recomendacoes,proxima:draft.proxima,fotos:[],pontos:draft.pontos||[],cultura:t.cultura,criado:new Date().toISOString()};
+  const ed=!!draft.editId;
+  if(ed&&draft.filaQid&&syncing){toast("Aguarde terminar o envio e toque em Salvar de novo.");return}
+  const id=draft.editId||"v-"+uid();const agora=new Date().toISOString();
+  const dados={talhaoId:t.id,data:draft.data,estadio:draft.estadio,tecnico:draft.tecnico,chuva:draft.chuva,itens,recomendacoes:draft.recomendacoes,proxima:draft.proxima,fotos:ed?(draft.fotosOld||[]).map(f=>({id:f.id,url:f.url})):[],pontos:draft.pontos||[],cultura:t.cultura,criado:ed&&draft.criado?draft.criado:agora,...(ed?{editado:agora}:{})};
   $("#v-save").disabled=true;
-  const okLocal=await filaPut({qid:"q-"+uid(),tipo:"visita",id,dados,blobs:draft.fotos.map(f=>f.blob),enviadas:0,criado:dados.criado});
+  const okLocal=await filaPut({qid:"q-"+uid(),tipo:"visita",id,dados,blobs:draft.fotos.map(f=>f.blob),enviadas:0,criado:agora});
   if(!okLocal){$("#v-save").disabled=false;toast("Não foi possível guardar no celular. Tire menos fotos ou libere espaço.");return}
+  if(ed&&draft.filaQid)for(const qid of draft.filaQid)await filaDel(qid); // a versão antiga, ainda não enviada, sai da fila
   LS.set("tecnico",draft.tecnico);
   await loadFila();viewVisita=id;sel=t.id;draft=null;
-  toast(online?"Visita salva. Enviando…":"Visita guardada no celular. Será enviada quando houver sinal.");
+  toast(ed?(online?"Alterações salvas. Enviando…":"Alterações guardadas no celular. Serão enviadas quando houver sinal."):online?"Visita salva. Enviando…":"Visita guardada no celular. Será enviada quando houver sinal.");
   go("relatorio");sync();
 }
 async function delTalhao(){

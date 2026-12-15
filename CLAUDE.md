@@ -77,9 +77,10 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 
 ### Telas e recursos de campo (em `index.html`)
 - **Filtro e ordenação em Talhões:** filtro por produtor e fazenda (`aa:filtro`, também na montagem da rota; marcações fora do filtro continuam na rota) e "Ordenar por" (`aa:ordem`, objeto `ORDENS`).
-- **Próxima visita:** `dueInfo()`. Sem visita e semeadura há 7 dias ou mais = "primeira visita pendente", com vencimento em semeadura + 7 dias.
+- **Próxima visita:** `dueInfo()`. Sem visita e semeadura há 8 dias ou mais = "primeira visita pendente", com vencimento em semeadura + 8 dias.
 - **Fotos da visita:** botão "Tirar foto" (`capture="environment"`, câmera direta) e "Da galeria"; o × remove a foto do rascunho.
 - **Aplicação:** "+ Adicionar outro produto à calda" guarda o produto em `aplDraft.itens`; ao salvar, cada produto vira um registro (ver formato de `aplicacoes`).
+- **Editar visita:** botão "Editar visita" no relatório da visita (`draftEditar()`). Salva com o mesmo id (substitui), mantém `criado` e grava `editado`. Fotos já enviadas ficam em `draft.fotosOld` e podem ser removidas; visita ainda na fila tem a entrada antiga removida e as fotos não enviadas passam ao rascunho. Talhão travado na edição.
 - **Relatório do dia** (tela `dia`, `vDia()`/`diaText()`): visitas de uma data (padrão hoje), por produtor e fazenda, com filtro de produtor para mandar a cada um. Mostra só itens amarelos e vermelhos, recomendações, próxima visita e as aplicações do dia. Lê do celular, funciona sem sinal. Entra pela Rota do dia e pelo relatório da visita.
 
 ### Backup (bloco "Cópia de segurança" em `index.html`)
@@ -105,7 +106,7 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 
 ### Formatos dos registros (campo `dados`)
 - **talhoes:** `produtor, fazenda, nome, area, cultura (Soja|Milho|Feijão), safra, cultivar, semeadura (AAAA-MM-DD), tecnologia, sistema (Sequeiro|Pivô), perimetro (JSON em texto: {nome, rings:[[[lon,lat],...]]}), fechamento, criado, atualizado`
-- **visitas:** `talhaoId, data, estadio, tecnico, chuva, itens[{pilar,item,nivel,resultado,media,situacao,obs}], recomendacoes, proxima, fotos[{id,url}], pontos[{x:lon,y:lat,prec?}], cultura, criado`
+- **visitas:** `talhaoId, data, estadio, tecnico, chuva, itens[{pilar,item,nivel,resultado,media,situacao,obs}], recomendacoes, proxima, fotos[{id,url}], pontos[{x:lon,y:lat,prec?}], cultura, criado, editado?`
 - **aplicacoes:** `talhaoId, data, tipo, alvo, alvoCient, produto, registro, ingrediente, tox, amb, dose, unidade, grupo, grupoAuto, volume, vento, temp, ur, receituario, obs, semRegistro, estadio, cultura, calda?, caldaN?, criado`
   - Um registro por produto. Uma calda com vários produtos vira vários registros com o mesmo `calda` (`c-…`) e `caldaN` = número de produtos; volume, clima, receituário e observação se repetem em todos. Registro sem `calda` é aplicação de um produto só.
   - A rotação (`rotacao()`) junta os grupos dos registros da mesma calda e conta a calda como uma aplicação.
@@ -119,7 +120,7 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
   - MIP-Feijão da Embrapa Arroz e Feijão.
   - Embrapa Milho e Sorgo: lagarta-do-cartucho a 20% de plantas raspadas. A cigarrinha não tem nível oficial; o gatilho é a presença em VE–V8.
   - Qualquer número novo precisa vir de publicação citável (Embrapa, IAC, universidade) e ser mostrado com a fonte ao Rafael.
-- **Frequência de visitas:** 7 dias nas fases críticas (soja R1–R6, milho VT–R3, feijão R5–R8), em feijão da seca ou de pivô e em milho safrinha; 12 dias no restante. "A vencer" significa até 3 dias.
+- **Frequência de visitas:** 8 dias em qualquer fase e cultura (`INTERVALO` em `index.html`; `intervalo()` também em `painel.html`). Decisão do Rafael em dez/2026; antes era 7 dias nas fases críticas e 12 no restante. A primeira visita fica pendente a partir de semeadura + 8 dias. "A vencer" significa até 3 dias.
 - **Calendário Goiás 2026/27:**
   - Soja: vazio sanitário de 27/jun a 24/set; semeadura de 25/set a 2/jan.
   - Feijão: vazio sanitário de 20/set a 20/out; semeadura de 21/out a 30/jun.
