@@ -92,6 +92,8 @@ textarea{min-height:72px;resize:vertical}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;z-index:20;max-width:calc(100% - 32px)}
 .banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem}
 .photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos .ph{position:relative;display:inline-block}
+.ph-x{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#b3261e;color:#fff;font-size:18px;line-height:26px;padding:0;cursor:pointer}
 .photos img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:10px}
 .sync{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.9rem}
@@ -1232,8 +1234,9 @@ function vVisita(){
   <div class="card">
     <label>Recomendações e prazos<textarea id="v-rec" placeholder="Ex.: aplicar fungicida até 15/12; reavaliar percevejos em 4 dias">${esc(draft.recomendacoes)}</textarea></label>
     <label>Próxima visita<input id="v-proxima" type="date" value="${esc(draft.proxima)}"></label>
-    <label>Fotos (reduzidas e guardadas no celular até enviar)<input id="v-fotos" type="file" accept="image/*" multiple></label>
-    <div class="photos" id="ph">${draft.fotos.map(f=>`<img src="${esc(f.url)}" alt="Foto da visita">`).join("")}</div>
+    <div><b class="small">Fotos</b> <span class="small muted">(reduzidas e guardadas no celular até enviar)</span></div>
+    <div class="row"><label class="btn fupb">📷 Tirar foto<input id="v-cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn ghost fupb">Da galeria<input id="v-fotos" type="file" accept="image/*" multiple hidden></label></div>
+    <div class="photos" id="ph">${fotosHtml()}</div>
     <div class="row"><span>Situação geral:</span><span class="pill" id="v-geral" data-s="${worst(Object.values(draft.itens))}">${worst(Object.values(draft.itens))}</span></div>
     <div class="row"><button class="btn" id="v-save">Salvar visita</button><button class="btn ghost" id="v-cancel" data-go="talhoes">Descartar</button></div>
   </div>`:`<div class="empty">Escolha o estádio médio da lavoura para abrir o checklist daquela fase.</div>`}`;
@@ -1326,6 +1329,7 @@ function bind(){
     el.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{const o=d();o.situacao=b.dataset.s;o.manual=true;paint(el,b.dataset.s);updGeral()});
   });
   const fo=$("#v-fotos"); if(fo) fo.onchange=addFotos;
+  const fc=$("#v-cam"); if(fc) fc.onchange=addFotos;
   document.querySelectorAll("[data-ref]").forEach(inp=>inp.onchange=()=>uploadRef(inp));
   const vs=$("#v-save"); if(vs) vs.onclick=saveVisita;
   document.querySelectorAll("[data-vis]").forEach(b=>b.onclick=()=>{viewVisita=b.dataset.vis;go("relatorio")});
@@ -1388,8 +1392,13 @@ async function saveTalhao(e){
 async function addFotos(e){
   const files=[...e.target.files]; if(!files.length)return;
   for(const f of files){const b=await shrink(f);draft.fotos.push({blob:b,url:URL.createObjectURL(b)})}
-  const ph=$("#ph"); if(ph) ph.innerHTML=draft.fotos.map(f=>`<img src="${esc(f.url)}" alt="Foto da visita">`).join(""); e.target.value="";
+  const ph=$("#ph"); if(ph) ph.innerHTML=fotosHtml(); e.target.value="";
+  toast(`${files.length===1?"Foto adicionada":files.length+" fotos adicionadas"}. Total: ${draft.fotos.length}.`);
 }
+function fotosHtml(){return draft.fotos.map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto ${i+1} da visita"><button type="button" class="ph-x" data-ph-x="${i}" aria-label="Remover foto ${i+1}">×</button></span>`).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-x]");if(!b||!draft)return;
+  const i=+b.dataset.phX,f=draft.fotos[i];if(!f)return;if(!confirm("Remover esta foto da visita?"))return;
+  try{URL.revokeObjectURL(f.url)}catch{}draft.fotos.splice(i,1);const ph=$("#ph");if(ph)ph.innerHTML=fotosHtml()});
 async function saveVisita(){
   const t=T(draft.talhaoId);
   const itens=itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||""}});
