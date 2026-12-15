@@ -77,7 +77,7 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 
 ### Telas e recursos de campo (em `index.html`)
 - **Filtro e ordenação em Talhões:** filtro por produtor e fazenda (`aa:filtro`, também na montagem da rota; marcações fora do filtro continuam na rota) e "Ordenar por" (`aa:ordem`, objeto `ORDENS`).
-- **Próxima visita:** `dueInfo()`. Sem visita e semeadura há 8 dias ou mais = "primeira visita pendente", com vencimento em semeadura + 8 dias.
+- **Próxima visita:** `dueInfo()`. Sem visita e semeadura há 7 dias ou mais = "primeira visita pendente", com vencimento em semeadura + 7 dias.
 - **Fotos da visita:** botão "Tirar foto" (`capture="environment"`, câmera direta) e "Da galeria"; o × remove a foto do rascunho.
 - **Aplicação:** "+ Adicionar outro produto à calda" guarda o produto em `aplDraft.itens`; ao salvar, cada produto vira um registro (ver formato de `aplicacoes`).
 - **Editar visita:** botão "Editar visita" no relatório da visita (`draftEditar()`). Salva com o mesmo id (substitui), mantém `criado` e grava `editado`. Fotos já enviadas ficam em `draft.fotosOld` e podem ser removidas; visita ainda na fila tem a entrada antiga removida e as fotos não enviadas passam ao rascunho. Talhão travado na edição.
@@ -120,7 +120,7 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
   - MIP-Feijão da Embrapa Arroz e Feijão.
   - Embrapa Milho e Sorgo: lagarta-do-cartucho a 20% de plantas raspadas. A cigarrinha não tem nível oficial; o gatilho é a presença em VE–V8.
   - Qualquer número novo precisa vir de publicação citável (Embrapa, IAC, universidade) e ser mostrado com a fonte ao Rafael.
-- **Frequência de visitas:** 8 dias em qualquer fase e cultura (`INTERVALO` em `index.html`; `intervalo()` também em `painel.html`). Decisão do Rafael em dez/2026; antes era 7 dias nas fases críticas e 12 no restante. A primeira visita fica pendente a partir de semeadura + 8 dias. "A vencer" significa até 3 dias.
+- **Frequência de visitas:** 7 dias em qualquer fase e cultura (`INTERVALO` em `index.html`; `intervalo()` também em `painel.html`). Decisão do Rafael em dez/2026; antes era 7 dias nas fases críticas e 12 no restante. A primeira visita fica pendente a partir de semeadura + 7 dias. "A vencer" significa até 3 dias.
 - **Calendário Goiás 2026/27:**
   - Soja: vazio sanitário de 27/jun a 24/set; semeadura de 25/set a 2/jan.
   - Feijão: vazio sanitário de 20/set a 20/out; semeadura de 21/out a 30/jun.

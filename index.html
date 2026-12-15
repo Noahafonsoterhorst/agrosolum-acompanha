@@ -483,13 +483,13 @@ function renderSync(){
 /* ===== Vencimento das visitas (frequência do plano) ===== */
 const CRIT={Soja:["R1–R2","R3–R4","R5–R6"],Milho:["V9–VT","R1","R2–R3"],"Feijão":["R5","R6","R7–R8"]};
 const addDays=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
-/* Frequência de visitas: 8 dias em qualquer fase e cultura (decisão do Rafael, dez/2026; antes era 7 nas fases críticas e 12 no restante). */
-const INTERVALO=8;
+/* Frequência de visitas: 7 dias em qualquer fase e cultura (decisão do Rafael, dez/2026; antes era 7 nas fases críticas e 12 no restante). */
+const INTERVALO=7;
 function intervalo(t,estadio){return INTERVALO}
 function dueInfo(t){
   const lv=lastVisit(t.id);let due,calc=false,primeira=false;
   if(lv){due=lv.proxima||addDays(lv.data,intervalo(t,lv.estadio));calc=!lv.proxima}
-  else if(t.semeadura&&days(t.semeadura,today())>=INTERVALO){due=addDays(t.semeadura,INTERVALO);primeira=true} // vencimento = semeadura + 8 d: semeado há mais tempo fica mais urgente
+  else if(t.semeadura&&days(t.semeadura,today())>=INTERVALO){due=addDays(t.semeadura,INTERVALO);primeira=true} // vencimento = semeadura + 7 d: semeado há mais tempo fica mais urgente
   else return null;
   const diff=days(today(),due);
   return {due,diff,calc,primeira};

@@ -99,9 +99,9 @@ const addDays=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);r
 const ORD={Vermelho:3,Amarelo:2,Verde:1,"N/A":0};
 const ROT={Vermelho:"ação",Amarelo:"atenção",Verde:"ok","N/A":"sem visita"};
 function worst(itens){let w="N/A";for(const i of itens||[])if(ORD[i.situacao]>ORD[w])w=i.situacao;return w}
-/* mesma regra de frequência do app de campo (CLAUDE.md: 8 dias em qualquer fase) */
+/* mesma regra de frequência do app de campo (CLAUDE.md: 7 dias em qualquer fase) */
 const CRIT={Soja:["R1–R2","R3–R4","R5–R6"],Milho:["V9–VT","R1","R2–R3"],"Feijão":["R5","R6","R7–R8"]};
-function intervalo(t,estadio){return 8}
+function intervalo(t,estadio){return 7}
 const num=x=>{const n=Number(String(x??"").replace(",","."));return Number.isFinite(n)?n:null};
 const br=(n,c=1)=>n==null?"—":n.toFixed(c).replace(".",",");
 
