@@ -200,7 +200,7 @@ function vVisita(v,aberta){
   const s=worst(v.itens);
   const by={};for(const i of v.itens||[]){if(!i.resultado&&(i.situacao||"N/A")==="N/A"&&!i.obs)continue;(by[i.pilar||"Outros"]=by[i.pilar||"Outros"]||[]).push(i)}
   const itens=Object.keys(by).map(p=>`<div class="pilar">${esc(p)}</div>${by[p].map(i=>`<div class="it"><div class="d"><div class="t">${esc(i.item)}</div>
-      <div class="small muted">Resultado: ${esc(i.resultado||"—")}${i.media!=null?` · média ${br(num(i.media),2)}`:""}${i.nivel?` · nível de ação: ${esc(i.nivel)}`:""}</div>
+      <div class="small muted">Resultado: ${esc(i.resultado||"—")}${i.media!=null?` · média ${br(num(i.media),2)}${(String(i.resultado||"").match(/-?\d+(?:[.,]\d+)?/g)||[]).length>1?` em ${(String(i.resultado||"").match(/-?\d+(?:[.,]\d+)?/g)||[]).length} amostras`:""}`:""}${i.nivel?` · nível de ação: ${esc(i.nivel)}`:""}</div>
       ${i.obs?`<div class="small">${esc(i.obs)}</div>`:""}</div><span class="pill" data-s="${esc(i.situacao||"N/A")}">${ROT[i.situacao]||ROT["N/A"]}</span></div>`).join("")}`).join("");
   const fotos=(v.fotos||[]).filter(f=>f&&f.url);
   return `<details class="card visita vis" data-s="${s}" ${aberta?"open":""}>

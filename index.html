@@ -81,6 +81,7 @@ textarea{min-height:72px;resize:vertical}
 .seg button[aria-pressed="true"][data-s="Vermelho"]{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .seg button[aria-pressed="true"][data-s="N/A"]{background:var(--na-bg);border-color:var(--na);color:var(--fg)}
 .mean{font-family:var(--mono);font-size:.82rem;color:var(--accent)}
+.panos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.panos label{width:68px;margin:0;font-size:.75rem}.panos input{text-align:center;padding:8px 4px}
 .stages{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .stages button{flex:0 0 auto;font-family:var(--mono);font-size:.82rem;padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .stages button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
@@ -406,6 +407,12 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function toast(m){let t=$(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
 function parseNums(s){return (String(s||"").replace(/;/g," ").match(/-?\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(",",".")))}
 function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+const ehPano=it=>!!it.lim&&/pano/i.test(it.metodo||"");
+const br2=n=>n.toFixed(2).replace(".",",");
+const fmtN=n=>String(n).replace(".",",");
+/* média e número de amostras para os relatórios */
+function medTxt(i){if(i.media==null)return "";const n=parseNums(i.resultado).length;return ` (média ${br2(i.media)}${n>1?` em ${n} amostras`:""})`}
+const panoBox=(i,v)=>`<label>Pano ${i+1}<input class="i-pano" inputmode="decimal" autocomplete="off" value="${esc(v)}"></label>`;
 function suggest(m,lim){if(m==null||!lim)return null;return m>=lim?"Vermelho":m>=lim*.5?"Amarelo":"Verde"}
 function worst(itens){let w="N/A";for(const i of itens||[])if(ORD[i.situacao]>ORD[w])w=i.situacao;return w}
 
@@ -1311,8 +1318,10 @@ function vVisita(){
       <span class="tag">${esc(it.pilar)}</span><span class="t">${esc(it.item)}</span>
       <div class="ref"><b>Como:</b> ${esc(it.metodo)} · <b>Nível:</b> ${esc(it.nivel)}</div>
       ${fichasDo(it.item,t.cultura).map(vFicha).join("")}
-      <label>Resultado<input class="i-res" id="res-${esc(it.k)}" value="${esc(d.resultado)}" placeholder="${it.lim?"ex.: 1 0,5 2 1,5":"observação"}"></label>
-      <span class="mean" ${it.lim&&m!=null?"":"hidden"}>Média: <span class="mv">${m!=null?m.toFixed(2).replace(".",","):""}</span> · nível ${it.lim}</span>
+      ${ehPano(it)?`<div class="small"><b>Contagem por pano</b> <span class="muted">(um campo por pano; ao preencher o último, aparece outro)</span></div>
+      <div class="panos">${parseNums(d.resultado).map(fmtN).concat([""]).map((v,i)=>panoBox(i,v)).join("")}</div>`
+      :`<label>Resultado<input class="i-res" id="res-${esc(it.k)}" value="${esc(d.resultado)}" placeholder="${it.lim?"ex.: 1 0,5 2 1,5":"observação"}"></label>`}
+      <span class="mean" ${it.lim&&m!=null?"":"hidden"}>${ehPano(it)?`<span class="mn">${parseNums(d.resultado).length}</span> pano(s) · `:""}Média: <span class="mv">${m!=null?br2(m):""}</span> · nível ${it.lim}</span>
       <div class="seg" role="group" aria-label="Situação">${SIT.map(s=>`<button type="button" data-s="${s}" aria-pressed="${d.situacao===s}">${s}</button>`).join("")}</div>
       <input class="i-obs" id="obs-${esc(it.k)}" value="${esc(d.obs)}" placeholder="Observação (opcional)">
     </div>`}).join("")}
@@ -1372,7 +1381,7 @@ function reportText(v){
   s+=`Cultura: ${t.cultura||""} ${t.cultivar||""}${t.semeadura?` · semeadura ${fmt(t.semeadura)}`:""}${dae!=null?` · ${dae} DAS`:""}\n`;
   s+=`Visita: ${fmt(v.data)} · Técnico: ${v.tecnico||""}\nEstádio médio: ${v.estadio}${v.chuva?` · Chuva desde a última visita: ${v.chuva} mm`:""}\n\n`;
   s+=`*SITUAÇÃO GERAL: ${ic[worst(v.itens)]} ${worst(v.itens).toUpperCase()}*\n`;
-  for(const p in by){s+=`\n*${p}*\n`;for(const i of by[p]){s+=`${ic[i.situacao||"N/A"]} ${i.item}: ${i.resultado||"—"}${i.media!=null?` (média ${i.media.toFixed(2).replace(".",",")})`:""} · nível ${i.nivel}${i.obs?` — ${i.obs}`:""}\n`}}
+  for(const p in by){s+=`\n*${p}*\n`;for(const i of by[p]){s+=`${ic[i.situacao||"N/A"]} ${i.item}: ${i.resultado||"—"}${medTxt(i)} · nível ${i.nivel}${i.obs?` — ${i.obs}`:""}\n`}}
   const prev=allVisitas().filter(x=>x.talhaoId===v.talhaoId&&x.id!==v.id&&(x.data||"")<(v.data||"")).sort((a,b)=>(b.data||"").localeCompare(a.data||""))[0];
   const apl=aplDo(v.talhaoId).filter(a=>a.data<=v.data&&(!prev||a.data>prev.data));
   if(apl.length)s+=`\n*APLICAÇÕES DESDE A ÚLTIMA VISITA*\n${apl.map(a=>`• ${fmt(a.data)}: ${a.produto} ${a.dose?a.dose+" "+a.unidade:""}${a.alvo?` (${a.alvo})`:""}`).join("\n")}\n`;
@@ -1425,7 +1434,7 @@ function diaText(data,prod){
       const t=T(v.talhaoId),w=worst(v.itens),dae=t.semeadura?days(t.semeadura,v.data):null;
       s+=`${ic[w]} *${t.nome}*${t.area?` (${t.area} ha)`:""} · ${t.cultura||""} ${v.estadio||""}${dae!=null?` · ${dae} DAS`:""}${v.chuva?` · chuva ${v.chuva} mm`:""}\n`;
       const alerta=(v.itens||[]).filter(i=>i.situacao==="Vermelho"||i.situacao==="Amarelo").sort((a,b)=>ORD[b.situacao]-ORD[a.situacao]);
-      if(alerta.length)for(const i of alerta)s+=`   ${ic[i.situacao]} ${i.item}: ${i.resultado||"—"}${i.media!=null?` (média ${i.media.toFixed(2).replace(".",",")})`:""}${i.obs?` — ${i.obs}`:""}\n`;
+      if(alerta.length)for(const i of alerta)s+=`   ${ic[i.situacao]} ${i.item}: ${i.resultado||"—"}${medTxt(i)}${i.obs?` — ${i.obs}`:""}\n`;
       else if(w==="Verde")s+=`   Tudo abaixo do nível de ação.\n`;
       if(v.recomendacoes)s+=`   ➤ ${v.recomendacoes.trim().replace(/\n+/g,"\n   ")}\n`;
       if(v.proxima)s+=`   Próxima visita: ${fmt(v.proxima)}\n`;
@@ -1469,9 +1478,13 @@ function bind(){
   document.querySelectorAll(".item").forEach(el=>{
     const k=el.dataset.k; const it=t&&itensFor(t.cultura,draft.estadio).find(x=>x.k===k); if(!it)return;
     const d=()=>draft.itens[k]=draft.itens[k]||{pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim};
-    const res=el.querySelector(".i-res"), mv=el.querySelector(".mean");
-    res.oninput=()=>{const o=d();o.resultado=res.value;const m=mean(parseNums(res.value));o.media=it.lim?m:null;
-      if(it.lim){mv.hidden=m==null;mv.querySelector(".mv").textContent=m!=null?m.toFixed(2).replace(".",","):"";const sg=suggest(m,it.lim);if(sg&&!o.manual){o.situacao=sg;paint(el,sg)}}updGeral()};
+    const res=el.querySelector(".i-res"), mv=el.querySelector(".mean"), pb=el.querySelector(".panos");
+    const upd=txt=>{const o=d();o.resultado=txt;const ns=parseNums(txt),m=mean(ns);o.media=it.lim?m:null;
+      if(it.lim){mv.hidden=m==null;mv.querySelector(".mv").textContent=m!=null?br2(m):"";const mn=mv.querySelector(".mn");if(mn)mn.textContent=ns.length;const sg=suggest(m,it.lim);if(sg&&!o.manual){o.situacao=sg;paint(el,sg)}}updGeral()};
+    if(res)res.oninput=()=>upd(res.value);
+    if(pb)pb.oninput=()=>{const ins=[...pb.querySelectorAll(".i-pano")];
+      upd(ins.map(x=>parseNums(x.value)[0]).filter(x=>x!=null).map(fmtN).join("; "));
+      if(ins[ins.length-1].value.trim()){pb.insertAdjacentHTML("beforeend",panoBox(ins.length,""))}};
     el.querySelector(".i-obs").oninput=e=>{d().obs=e.target.value};
     el.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{const o=d();o.situacao=b.dataset.s;o.manual=true;paint(el,b.dataset.s);updGeral()});
   });
