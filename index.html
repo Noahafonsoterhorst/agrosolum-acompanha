@@ -92,6 +92,7 @@ textarea{min-height:72px;resize:vertical}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;z-index:20;max-width:calc(100% - 32px)}
 .banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem}
 .photos{display:flex;gap:8px;flex-wrap:wrap}
+.calda{background:var(--sunk);border-radius:10px;padding:8px 10px;margin:8px 0}
 .photos .ph{position:relative;display:inline-block}
 .ph-x{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#b3261e;color:#fff;font-size:18px;line-height:26px;padding:0;cursor:pointer}
 .photos img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
@@ -521,7 +522,10 @@ function rotacao(tid,tipo,grupo,alvo,data){
   const sig=TIPOS_APL[tipo];if(!sig)return [];
   const novos=codigos(grupo);const avisos=[];
   if(!novos.length){avisos.push({nivel:"Amarelo",txt:`Informe o grupo ${sig} do produto para o app conferir a rotação.`});return avisos}
-  const ant=aplDo(tid).filter(a=>a.tipo===tipo&&(!data||a.data<=data));
+  const ant=[],cx=new Map();
+  for(const a of aplDo(tid).filter(a=>a.tipo===tipo&&(!data||a.data<=data))){ // produtos da mesma calda contam como uma aplicação
+    if(a.calda&&cx.has(a.calda)){cx.get(a.calda).grupo+=" "+(a.grupo||"");continue}
+    const x={...a,grupo:a.grupo||""};if(a.calda)cx.set(a.calda,x);ant.push(x)}
   let seq=0,comum=null;
   for(const a of ant){const c=codigos(a.grupo).filter(x=>novos.includes(x));if(!c.length)break;seq++;comum=comum?comum.filter(x=>c.includes(x)):c;if(!comum.length)break}
   if(seq>=2)avisos.push({nivel:"Vermelho",txt:`Seria a ${seq+1}ª aplicação seguida do grupo ${sig} ${comum.join(", ")} neste talhão. O plano pede rotação de modo de ação.`});
@@ -602,16 +606,21 @@ function agAvisos(a,t){
 /* ===== Tela de aplicação ===== */
 function vAplicacao(){
   const ts=allTalhoes();if(!ts.length)return `<div class="empty"><p>Cadastre um talhão antes de registrar aplicações.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`;
-  if(!aplDraft)aplDraft={talhaoId:sel||ts[0].id,data:today(),tipo:"Fungicida",alvo:"",alvoCient:null,produto:"",registro:null,ingrediente:"",tox:"",amb:"",dose:"",unidade:"L/ha",grupo:"",grupoAuto:false,volume:"",vento:"",temp:"",ur:"",receituario:"",obs:""};
+  if(!aplDraft)aplDraft={talhaoId:sel||ts[0].id,data:today(),...novoProd(),volume:"",vento:"",temp:"",ur:"",receituario:"",obs:"",itens:[]};
   const a=aplDraft;const t=T(a.talhaoId)||ts[0];a.talhaoId=t.id;
   const lv=lastVisit(t.id);const sig=TIPOS_APL[a.tipo];
   const f=(id,lab,val,extra="")=>`<label>${lab}<input id="a-${id}" value="${esc(val)}" ${extra}></label>`;
   if(!AG)agrofit().then(x=>{if(x&&view==="aplicacao")render()});
+  const n=a.itens.length;
   return banner()+`<h2>Registrar aplicação</h2>
   <div class="card">
    <div class="grid2">
     <label>Talhão<select id="a-talhaoId">${ts.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?"selected":""}>${esc(x.nome)} · ${esc(x.fazenda)}</option>`).join("")}</select></label>
     ${f("data","Data",a.data,'type="date"')}
+   </div>
+   ${n?`<div class="calda"><b>Produtos na calda (${n})</b>${a.itens.map((p,i)=>`<div class="aplrow"><span><b>${esc(p.produto)}</b> ${esc(p.dose?p.dose+" "+p.unidade:"")} <span class="small muted">· ${esc(p.tipo)}${p.grupo&&TIPOS_APL[p.tipo]?` ${TIPOS_APL[p.tipo]} ${esc(codigos(p.grupo).join("+"))}`:""}${p.alvo?" · "+esc(p.alvo):""}</span>${p.semRegistro?' <span class="pill late">sem registro</span>':""}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="mini" data-apl-ed="${i}" aria-label="Editar ${esc(p.produto)}">✎</button><button type="button" class="mini" data-apl-rm="${i}" aria-label="Tirar ${esc(p.produto)} da calda">×</button></span></div>`).join("")}</div>`:""}
+   <h3 style="margin:10px 0 4px">${n?`Produto ${n+1} da calda`:"Produto"}</h3>
+   <div class="grid2">
     <label>Tipo de produto<select id="a-tipo">${Object.keys(TIPOS_APL).map(x=>`<option ${x===a.tipo?"selected":""}>${x}</option>`).join("")}</select></label>
    </div>
    <div class="agbox">
@@ -628,6 +637,11 @@ function vAplicacao(){
     ${sig?f("grupo",`Grupo ${sig} (todos os ativos)${a.grupoAuto?' <span class="muted">· sugerido, confira na bula</span>':""}`,a.grupo,`placeholder="${sig==="FRAC"?"ex.: 3 + 11 + M5":sig==="IRAC"?"ex.: 3A + 4A":"ex.: 9"}"`):""}
     ${f("dose","Dose (conforme a bula)",a.dose,'inputmode="decimal"')}
     <label>Unidade<select id="a-unidade">${["L/ha","kg/ha","mL/ha","g/ha"].map(x=>`<option ${x===a.unidade?"selected":""}>${x}</option>`).join("")}</select></label>
+   </div>
+   <div id="a-avisos">${avisosHTML(rotacao(t.id,a.tipo,a.grupo,a.alvo,a.data),a)}</div>
+   <button type="button" class="btn ghost" id="a-add">+ Adicionar outro produto à calda</button>
+   <h3 style="margin:14px 0 4px">Calda e condições</h3>
+   <div class="grid2">
     ${f("volume","Volume de calda (L/ha)",a.volume,'inputmode="decimal"')}
     ${f("vento","Vento (km/h)",a.vento,'inputmode="decimal"')}
     ${f("temp","Temperatura (°C)",a.temp,'inputmode="decimal"')}
@@ -636,8 +650,7 @@ function vAplicacao(){
    </div>
    <label>Observação<textarea id="a-obs">${esc(a.obs)}</textarea></label>
    <div class="small muted">Estádio na última visita: ${lv?esc(lv.estadio)+" em "+fmt(lv.data):"sem visita"}.${AG?` Base Agrofit/MAPA de ${fmt(AG.d.gerado)}.`:""}</div>
-   <div id="a-avisos">${avisosHTML(rotacao(t.id,a.tipo,a.grupo,a.alvo,a.data),a)}</div>
-   <div class="row"><button class="btn" id="a-save">Salvar aplicação</button><button class="btn ghost" id="a-cancel">Cancelar</button></div>
+   <div class="row"><button class="btn" id="a-save">Salvar aplicação${n?` (${n+(a.produto.trim()?1:0)} produtos)`:""}</button><button class="btn ghost" id="a-cancel">Cancelar</button></div>
   </div>`;
 }
 function agProdsHTML(a,t){
@@ -660,7 +673,8 @@ function bindAplicacao(){
   const a=aplDraft;if(!a||!$("#a-save"))return;const t=()=>T(a.talhaoId);
   const upAv=()=>{$("#a-avisos").innerHTML=avisosHTML(rotacao(a.talhaoId,a.tipo,a.grupo,a.alvo,a.data),a)};
   for(const k of ["data","grupo","dose","volume","vento","temp","ur","receituario","obs"]){const el=$("#a-"+k);if(el)el.oninput=()=>{a[k]=el.value;if(k==="grupo")a.grupoAuto=false;if(["grupo","data","vento","temp","ur"].includes(k))upAv()}}
-  for(const k of ["talhaoId","tipo","unidade"]){const el=$("#a-"+k);if(el)el.onchange=()=>{a[k]=el.value;if(k!=="unidade"){if(a.grupoAuto){a.grupo="";a.grupoAuto=false}if(k==="talhaoId"){a.alvoCient=null}a.registro=null}render()}}
+  for(const k of ["talhaoId","tipo","unidade"]){const el=$("#a-"+k);if(el)el.onchange=()=>{const c0=t()?.cultura;a[k]=el.value;
+    if(k==="talhaoId"&&t()?.cultura!==c0&&a.itens.length){for(const it of a.itens){it.alvoCient=null;it.registro=null}toast("A cultura mudou: confira os produtos da calda.")}if(k!=="unidade"){if(a.grupoAuto){a.grupo="";a.grupoAuto=false}if(k==="talhaoId"){a.alvoCient=null}a.registro=null}render()}}
   const al=$("#a-alvo"),box=$("#ag-alvos");
   const showAlvos=()=>{const m=agAlvosMatch(t().cultura,a.alvo);box.innerHTML=m.map((x,i)=>`<button type="button" class="aga" data-aga="${i}"><b>${esc(x.n.slice(0,3).join(" / "))}</b> <i class="small">${esc(x.c)}</i> <span class="small muted">· ${x.ne} produto(s)</span></button>`).join("");
     box.querySelectorAll("[data-aga]").forEach(b=>b.onclick=()=>{const x=m[+b.dataset.aga];a.alvo=x.n[0];a.alvoCient=x.c;if(a.registro){const i=agAcharProduto(a);if(i==null||!x.l.some(y=>y>>2===i)){}}render()})};
@@ -676,17 +690,37 @@ function bindAplicacao(){
   bindProds();
   $("#a-cancel").onclick=()=>{aplDraft=null;go(sel?"detalhe":"talhoes")};
   $("#a-save").onclick=saveApl;
+  $("#a-add").onclick=()=>{if(!validaProd(a,t()))return;a.itens.push(pegaProd(a));poeProd(a,{tipo:a.tipo,unidade:a.unidade});render();
+    toast("Produto adicionado à calda. Informe o próximo ou salve.");const h=$("#a-tipo");if(h)h.scrollIntoView({block:"center"})};
+  document.querySelectorAll("[data-apl-ed]").forEach(b=>b.onclick=()=>{const i=+b.dataset.aplEd;
+    if(a.produto.trim()){if(!validaProd(a,t()))return;const cur=pegaProd(a);poeProd(a,a.itens[i]);a.itens[i]=cur}else{poeProd(a,a.itens[i]);a.itens.splice(i,1)}render()});
+  document.querySelectorAll("[data-apl-rm]").forEach(b=>b.onclick=()=>{const i=+b.dataset.aplRm;if(!confirm(`Tirar ${a.itens[i].produto} da calda?`))return;a.itens.splice(i,1);render()});
+}
+/* Calda com vários produtos: cada produto vira um registro em "aplicacoes", ligados pelo campo calda. */
+const PK=["tipo","alvo","alvoCient","produto","registro","ingrediente","tox","amb","dose","unidade","grupo","grupoAuto","semRegistro"];
+function novoProd(tipo="Fungicida",unidade="L/ha"){return {tipo,alvo:"",alvoCient:null,produto:"",registro:null,ingrediente:"",tox:"",amb:"",dose:"",unidade,grupo:"",grupoAuto:false,semRegistro:false}}
+function pegaProd(a){const o={};for(const k of PK)o[k]=a[k];return o}
+function poeProd(a,p){Object.assign(a,novoProd(),p);delete a.confirmouSemRegistro}
+function validaProd(a,t){
+  if(!a.produto.trim()){toast("Informe o produto.");return false}
+  const av=agAvisos(a,t).filter(x=>x.nivel==="Vermelho");
+  if(av.length&&!a.confirmouSemRegistro){a.confirmouSemRegistro=true;toast("Atenção: o produto não tem registro para esta cultura ou alvo. Toque de novo para registrar mesmo assim.");return false}
+  a.produto=a.produto.trim();a.semRegistro=av.length>0;return true;
 }
 async function saveApl(){
-  const a=aplDraft;if(!a.produto.trim()){toast("Informe o produto.");return}
-  const t=T(a.talhaoId);const lv=lastVisit(t.id);
-  const av=agAvisos(a,t).filter(x=>x.nivel==="Vermelho");
-  if(av.length&&!a.confirmouSemRegistro){a.confirmouSemRegistro=true;toast("Atenção: o produto não tem registro para esta cultura ou alvo. Toque em Salvar de novo para registrar mesmo assim.");return}
-  const {confirmouSemRegistro,...limpo}=a;
-  const dados={...limpo,produto:a.produto.trim(),semRegistro:av.length>0,estadio:lv?.estadio||"",cultura:t.cultura,criado:new Date().toISOString()};
-  const id="a-"+uid();
-  if(!await filaPut({qid:"q-"+uid(),tipo:"aplicacao",id,dados,criado:dados.criado})){toast("Não foi possível guardar no celular.");return}
-  await loadFila();aplDraft=null;sel=t.id;toast(online?"Aplicação salva.":"Aplicação guardada no celular. Será enviada quando houver sinal.");go("detalhe");sync();
+  const a=aplDraft;const t=T(a.talhaoId);const lv=lastVisit(t.id);
+  const prods=[...a.itens];
+  if(a.produto.trim()){if(!validaProd(a,t))return;prods.push(pegaProd(a))}
+  else if(!prods.length){toast("Informe o produto.");return}
+  const comum={talhaoId:a.talhaoId,data:a.data,volume:a.volume,vento:a.vento,temp:a.temp,ur:a.ur,receituario:a.receituario,obs:a.obs,estadio:lv?.estadio||"",cultura:t.cultura};
+  const calda=prods.length>1?"c-"+uid():"";const criado=new Date().toISOString();
+  for(const p of prods){
+    const dados={...comum,...p,...(calda?{calda,caldaN:prods.length}:{}),criado};
+    if(!await filaPut({qid:"q-"+uid(),tipo:"aplicacao",id:"a-"+uid(),dados,criado})){toast("Não foi possível guardar no celular.");await loadFila();return}
+  }
+  await loadFila();aplDraft=null;sel=t.id;
+  const o=prods.length>1?`Aplicação com ${prods.length} produtos`:"Aplicação";
+  toast(online?`${o} salva.`:`${o} guardada no celular. Será enviada quando houver sinal.`);go("detalhe");sync();
 }
 
 /* ===== Agrofit dentro da ficha de identificação ===== */
@@ -907,8 +941,8 @@ function feitoHoje(tid){return allVisitas().some(v=>v.talhaoId===tid&&v.data===t
 function proximoDaRota(depoisDe){const r=getRota();if(!r)return null;const ids=r.ids.filter(id=>T(id));const i=ids.indexOf(depoisDe);for(const id of ids.slice(i+1).concat(ids.slice(0,Math.max(i,0))))if(!feitoHoje(id))return id;return null}
 
 /* ===== Navegação ===== */
-const ROUTES=["rota","talhoes","visita","cadastro","detalhe","relatorio","aplicacao","safra","clientes"];
-function go(v){if(v==="clientes")recarregarClientes();rotaSel=null;view=v;copyOpen=false;if(location.hash!=="#"+v)location.hash=v;render();scrollTo(0,0)}
+const ROUTES=["rota","talhoes","visita","cadastro","detalhe","relatorio","aplicacao","safra","clientes","dia"];
+function go(v){if(v==="clientes")recarregarClientes();if(v==="dia"&&!diaData)diaData=today();rotaSel=null;view=v;copyOpen=false;if(location.hash!=="#"+v)location.hash=v;render();scrollTo(0,0)}
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ROUTES.includes(h)&&h!==view){view=h;render()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){if(b.dataset.go==="visita")startDraft(b.dataset.tid||sel);go(b.dataset.go)}});
 
@@ -917,7 +951,7 @@ function render(){
   for(const n of ["rota","talhoes","visita","cadastro"]) $("#nav-"+n).setAttribute("aria-current",String(view===n));
   $("#fab").hidden=!(view==="talhoes"||view==="detalhe");
   const app=$("#app");
-  const body=view==="cadastro"?vCadastro():view==="visita"?vVisita():view==="detalhe"?vDetalhe():view==="relatorio"?vRelatorio():view==="rota"?vRota():view==="aplicacao"?vAplicacao():view==="safra"?vSafra():view==="clientes"?vClientes():vTalhoes();
+  const body=view==="cadastro"?vCadastro():view==="visita"?vVisita():view==="detalhe"?vDetalhe():view==="relatorio"?vRelatorio():view==="rota"?vRota():view==="aplicacao"?vAplicacao():view==="safra"?vSafra():view==="clientes"?vClientes():view==="dia"?vDia():vTalhoes();
   app.innerHTML=`<div id="sync" hidden></div>`+body;
   renderSync();bind();
   if(view==="clientes")carregarClientes();
@@ -1135,7 +1169,7 @@ function vRota(){
   return banner()+`<div class="row between"><h2>Rota de ${fmt(today())}</h2><span class="pill" data-s="${feitos===ids.length?"Verde":"Amarelo"}">${feitos} de ${ids.length} feitos</span></div>
   ${prox?`<button class="btn" data-go="visita" data-tid="${esc(prox)}">Visitar o próximo: ${esc(T(prox).nome)}</button>`:`<div class="sync ok"><span><b>Rota concluída.</b> Todos os talhões de hoje têm visita registrada.</span></div>`}
   <div class="card rota">${ids.map((id,i)=>{const t=T(id),f=feitoHoje(id);return `<div class="r ${f?"done":""}"><span class="n">${i+1}</span><div class="info"><b>${esc(t.nome)}</b><div class="small muted">${esc(t.fazenda)} · ${esc(t.cultura)}</div>${f?"":duePill(dueInfo(t))}</div>${f?`<span class="pill" data-s="Verde">feito</span>`:`<button class="mini" data-up="${i}" aria-label="Subir ${esc(t.nome)}">↑</button><button class="mini" data-down="${i}" aria-label="Descer ${esc(t.nome)}">↓</button><button class="btn ghost" style="padding:6px 10px;font-size:.9rem" data-go="visita" data-tid="${esc(id)}">Visitar</button>`}</div>`}).join("")}</div>
-  <button class="btn ghost" id="rota-edit">Alterar talhões da rota</button>`;
+  <div class="row"><button class="btn ghost" id="rota-edit">Alterar talhões da rota</button><button class="btn ${prox?"ghost":""}" data-go="dia">Relatório do dia</button></div>`;
 }
 function vCadastro(){
   const t=window._edit&&sel?T(sel)||{}:{};
@@ -1272,7 +1306,7 @@ function vDetalhe(){
   <h3>Satélite</h3>
   ${vSatelite(t)}
   <h3>Aplicações</h3>
-  ${(()=>{const ap=aplDo(t.id);return ap.length?`<div class="hist">${ap.map(a=>`<div class="aplrow"><span><b>${fmt(a.data)}</b> · ${esc(a.produto)} ${esc(a.dose?a.dose+" "+a.unidade:"")} <span class="small muted">· ${esc(a.tipo)}${a.ingrediente?" · "+esc(a.ingrediente):""}${a.grupo?` ${TIPOS_APL[a.tipo]} ${esc(codigos(a.grupo).join("+"))}`:""}${a.alvo?" · "+esc(a.alvo):""}${a._pend?" · aguardando envio":""}</span>${a.semRegistro?' <span class="pill late">sem registro</span>':""}</span>${a._pend?"":`<button class="mini" data-delapl="${esc(a.id)}" aria-label="Excluir aplicação">×</button>`}</div>`).join("")}</div>`:`<div class="empty small">Nenhuma aplicação registrada neste talhão.</div>`})()}
+  ${(()=>{const ap=aplDo(t.id);return ap.length?`<div class="hist">${ap.map(a=>`<div class="aplrow"><span><b>${fmt(a.data)}</b> · ${esc(a.produto)} ${esc(a.dose?a.dose+" "+a.unidade:"")} <span class="small muted">· ${esc(a.tipo)}${a.ingrediente?" · "+esc(a.ingrediente):""}${a.grupo?` ${TIPOS_APL[a.tipo]} ${esc(codigos(a.grupo).join("+"))}`:""}${a.alvo?" · "+esc(a.alvo):""}${a.calda?` · calda de ${a.caldaN||"vários"} produtos`:""}${a._pend?" · aguardando envio":""}</span>${a.semRegistro?' <span class="pill late">sem registro</span>':""}</span>${a._pend?"":`<button class="mini" data-delapl="${esc(a.id)}" aria-label="Excluir aplicação">×</button>`}</div>`).join("")}</div>`:`<div class="empty small">Nenhuma aplicação registrada neste talhão.</div>`})()}
   <h3>Histórico de visitas</h3>
   ${vs.length?`<div class="hist">${vs.map(v=>`<button data-vis="${esc(v.id)}"><span><b>${fmt(v.data)}</b> · ${esc(v.estadio)} <span class="small muted">· ${esc(v.tecnico||"")}${v._pend?" · aguardando envio":""}</span></span><span class="pill" data-s="${worst(v.itens)}">${worst(v.itens)}</span></button>`).join("")}</div>`:`<div class="empty">Nenhuma visita registrada neste talhão.</div>`}`;
 }
@@ -1304,10 +1338,71 @@ function vRelatorio(){
   ${v._pend?`<div class="banner">Esta visita está guardada no celular e ainda não foi enviada. O relatório já pode ser copiado.</div>`:""}
   ${prox?`<button class="btn" data-go="visita" data-tid="${esc(prox)}">Próximo talhão da rota: ${esc(T(prox).nome)}</button>`:""}
   <div class="card"><div class="report" id="r-text">${esc(reportText(v))}</div>
-  <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button>${irmaos.length?`<button class="btn ghost" id="r-dup">Copiar visita para outro talhão</button>`:""}${v._pend?"":`<button class="btn danger" id="r-del">Excluir visita</button>`}</div>
+  <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button><button class="btn ghost" id="r-dia">Relatório do dia</button>${irmaos.length?`<button class="btn ghost" id="r-dup">Copiar visita para outro talhão</button>`:""}${v._pend?"":`<button class="btn danger" id="r-del">Excluir visita</button>`}</div>
   ${copyOpen?`<div class="card" style="background:var(--sunk)"><label>Talhão de destino (mesma cultura)<select id="r-dest">${irmaos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} · ${esc(x.fazenda)}</option>`).join("")}</select></label><div class="row"><button class="btn" id="r-dup-ok">Abrir cópia para revisar</button><button class="btn ghost" id="r-dup-no">Cancelar</button></div></div>`:""}
   <div id="r-confirm"></div>
   ${v.fotos?.length?`<div class="photos">${v.fotos.map(f=>`<img src="${esc(f.url)}" alt="Foto da visita">`).join("")}</div>`:""}</div>`;
+}
+
+/* ===== Relatório do dia =====
+   Junta as visitas de uma data (padrão: hoje), por produtor e fazenda, em texto para WhatsApp.
+   Lê só do celular (servidor + fila), então funciona sem sinal. */
+var diaData=null, diaProd="";
+function diaVisitas(data,prod){
+  return allVisitas().filter(v=>v.data===data&&T(v.talhaoId)&&(!prod||T(v.talhaoId).produtor===prod));
+}
+function diaText(data,prod){
+  const vs=diaVisitas(data,prod);
+  const ic={Verde:"🟢",Amarelo:"🟡",Vermelho:"🔴","N/A":"⚪"};
+  const cnt={Verde:0,Amarelo:0,Vermelho:0,"N/A":0};
+  const vistos=new Map();for(const v of vs.sort((a,b)=>(a.criado||"").localeCompare(b.criado||"")))vistos.set(v.talhaoId,v); // 2 visitas no mesmo talhão: vale a última
+  const lista=[...vistos.values()];
+  let area=0;for(const v of lista){cnt[worst(v.itens)]++;area+=parseFloat(T(v.talhaoId).area)||0}
+  const tecs=[...new Set(lista.map(v=>v.tecnico).filter(Boolean))];
+  let s=`*AGROSOLUM ACOMPANHA — RELATÓRIO DO DIA*\nData: ${fmt(data)}${prod?`\nProdutor: ${prod}`:""}${tecs.length?`\nTécnico: ${tecs.join(", ")}`:""}\n`;
+  s+=`Talhões visitados: ${lista.length}${area?` · ${area.toLocaleString("pt-BR",{maximumFractionDigits:1})} ha`:""}\n`;
+  s+=`${ic.Vermelho} ${cnt.Vermelho} ação · ${ic.Amarelo} ${cnt.Amarelo} atenção · ${ic.Verde} ${cnt.Verde} ok${cnt["N/A"]?` · ${ic["N/A"]} ${cnt["N/A"]} sem avaliação`:""}\n`;
+  const grupos={};
+  for(const v of lista){const t=T(v.talhaoId);const k=(t.produtor||"")+"\u0000"+(t.fazenda||"");(grupos[k]=grupos[k]||[]).push(v)}
+  let prodAtual=null;
+  for(const k of Object.keys(grupos).sort((a,b)=>ordPT(a,b))){
+    const [pr,fz]=k.split("\u0000");
+    if(!prod&&pr!==prodAtual){s+=`\n━━ *${pr||"Sem produtor"}* ━━\n`;prodAtual=pr}
+    s+=`\n*${fz||"Sem fazenda"}*\n`;
+    for(const v of grupos[k].sort((a,b)=>(T(a.talhaoId).nome||"").localeCompare(T(b.talhaoId).nome||"","pt-BR",{numeric:true}))){
+      const t=T(v.talhaoId),w=worst(v.itens),dae=t.semeadura?days(t.semeadura,v.data):null;
+      s+=`${ic[w]} *${t.nome}*${t.area?` (${t.area} ha)`:""} · ${t.cultura||""} ${v.estadio||""}${dae!=null?` · ${dae} DAS`:""}${v.chuva?` · chuva ${v.chuva} mm`:""}\n`;
+      const alerta=(v.itens||[]).filter(i=>i.situacao==="Vermelho"||i.situacao==="Amarelo").sort((a,b)=>ORD[b.situacao]-ORD[a.situacao]);
+      if(alerta.length)for(const i of alerta)s+=`   ${ic[i.situacao]} ${i.item}: ${i.resultado||"—"}${i.media!=null?` (média ${i.media.toFixed(2).replace(".",",")})`:""}${i.obs?` — ${i.obs}`:""}\n`;
+      else if(w==="Verde")s+=`   Tudo abaixo do nível de ação.\n`;
+      if(v.recomendacoes)s+=`   ➤ ${v.recomendacoes.trim().replace(/\n+/g,"\n   ")}\n`;
+      if(v.proxima)s+=`   Próxima visita: ${fmt(v.proxima)}\n`;
+    }
+  }
+  const tids=new Set(allTalhoes().filter(t=>!prod||t.produtor===prod).map(t=>t.id));
+  const ap=allApl().filter(a=>a.data===data&&tids.has(a.talhaoId)).sort((a,b)=>(a.criado||"").localeCompare(b.criado||""));
+  if(ap.length){
+    s+=`\n*APLICAÇÕES REGISTRADAS NO DIA*\n`;
+    const porT={};for(const a of ap)(porT[a.talhaoId]=porT[a.talhaoId]||[]).push(a);
+    for(const tid in porT){const t=T(tid);s+=`• ${t?.nome||""}${t?.fazenda?` (${t.fazenda})`:""}: ${porT[tid].map(a=>`${a.produto}${a.dose?` ${a.dose} ${a.unidade}`:""}`).join(" + ")}${porT[tid][0].alvo?` — ${[...new Set(porT[tid].map(a=>a.alvo).filter(Boolean))].join(", ")}`:""}\n`}
+  }
+  const nf=lista.reduce((n,v)=>n+(v.fotos?.length||0),0);
+  if(nf)s+=`\n${nf} foto(s) registrada(s) no app.\n`;
+  return s;
+}
+function vDia(){
+  const data=diaData||today();
+  const prods=[...new Set(allVisitas().filter(v=>v.data===data&&T(v.talhaoId)).map(v=>T(v.talhaoId).produtor||""))].filter(Boolean).sort(ordPT);
+  if(diaProd&&!prods.includes(diaProd))diaProd="";
+  const vs=diaVisitas(data,diaProd);
+  return banner()+`<div class="row between"><h2>Relatório do dia</h2><button class="btn ghost" data-go="rota">Voltar à rota</button></div>
+  <div class="filtro row"><label>Data<input type="date" id="dia-data" value="${esc(data)}"></label>
+   ${prods.length>1?`<label>Produtor<select id="dia-prod"><option value="">Todos (${prods.length})</option>${prods.map(p=>`<option ${p===diaProd?"selected":""}>${esc(p)}</option>`).join("")}</select></label>`:""}</div>
+  ${vs.length?`<div class="card">${vs.some(v=>v._pend)?`<div class="banner">Há visitas deste dia guardadas no celular e ainda não enviadas. Elas já entram no relatório.</div>`:""}
+   <div class="report" id="r-text">${esc(diaText(data,diaProd))}</div>
+   <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button>${navigator.share?`<button class="btn ghost" id="dia-share">Compartilhar</button>`:""}</div>
+   ${prods.length>1&&!diaProd?`<div class="small muted">Para mandar a cada produtor só o que é dele, escolha o produtor acima.</div>`:""}</div>`
+  :`<div class="empty"><p>Nenhuma visita registrada em ${fmt(data)}.</p></div>`}`;
 }
 
 /* ===== Eventos ===== */
@@ -1336,6 +1431,10 @@ function bind(){
   const de=$("#d-edit"); if(de) de.onclick=()=>{window._edit=true;go("cadastro")};
   const dd=$("#d-del"); if(dd) dd.onclick=()=>confirmBox("#d-confirm","Excluir o talhão e todas as visitas dele? Precisa de internet.",delTalhao);
   const rb=$("#r-back"); if(rb) rb.onclick=()=>{const v=allVisitas().find(x=>x.id===viewVisita);sel=v?.talhaoId;go("detalhe")};
+  const rdia=$("#r-dia"); if(rdia) rdia.onclick=()=>{const v=allVisitas().find(x=>x.id===viewVisita);diaData=v?.data||today();diaProd="";go("dia")};
+  const ddt=$("#dia-data"); if(ddt) ddt.onchange=()=>{diaData=ddt.value||today();render()};
+  const dp=$("#dia-prod"); if(dp) dp.onchange=()=>{diaProd=dp.value;render()};
+  const dsh=$("#dia-share"); if(dsh) dsh.onclick=()=>{navigator.share({title:"Relatório do dia",text:$("#r-text").textContent}).catch(()=>{})};
   const rc=$("#r-copy"); if(rc) rc.onclick=()=>{const txt=$("#r-text").textContent;navigator.clipboard.writeText(txt).then(()=>toast("Relatório copiado. Cole no WhatsApp do produtor.")).catch(()=>{const r=document.createRange();r.selectNodeContents($("#r-text"));const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Texto selecionado. Use Copiar do celular.")})};
   const rd=$("#r-del"); if(rd) rd.onclick=()=>confirmBox("#r-confirm","Excluir esta visita? Precisa de internet.",delVisita);
   const rdup=$("#r-dup"); if(rdup) rdup.onclick=()=>{copyOpen=true;render()};
