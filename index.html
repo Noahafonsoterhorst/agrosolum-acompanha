@@ -407,6 +407,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function toast(m){let t=$(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
 function parseNums(s){return (String(s||"").replace(/;/g," ").match(/-?\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(",",".")))}
 function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+/* Pragas e doenças deixadas em branco contam como 0 (não encontrado) = Verde.
+   Escolher N/A à mão mantém o item como não avaliado. */
+const zeroPadrao=(it,d)=>(it.pilar==="Pragas"||it.pilar==="Doenças")&&!parseNums(d.resultado).length&&!String(d.resultado||"").trim()&&!d.manual&&(!d.situacao||d.situacao==="N/A");
 const ehPano=it=>!!it.lim&&/pano/i.test(it.metodo||"");
 const br2=n=>n.toFixed(2).replace(".",",");
 const fmtN=n=>String(n).replace(".",",");
@@ -1279,7 +1282,7 @@ function draftEditar(v){
   const t=T(v.talhaoId);if(!t)return false;
   startDraft(v.talhaoId);
   Object.assign(draft,{editId:v.id,criado:v.criado,data:v.data||today(),estadio:v.estadio||"",tecnico:v.tecnico||draft.tecnico,chuva:v.chuva||"",recomendacoes:v.recomendacoes||"",proxima:v.proxima||"",pontos:(v.pontos||[]).slice(),fotosOld:[]});
-  for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o&&(o.resultado||o.obs||o.situacao!=="N/A"))draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,manual:false}} // manual:false: ao mudar a contagem, a cor é sugerida de novo
+  for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o)draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,manual:o.situacao==="N/A"&&!o.resultado}} // manual:false: ao mudar a contagem, a cor é sugerida de novo; N/A gravado continua N/A (não vira 0)
   const q=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).pop();
   if(q){draft.filaQid=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).map(x=>x.qid);draft.fotosOld=(q.dados.fotos||[]).slice();
     draft.fotos=(q.blobs||[]).slice(q.enviadas||0).map(b=>({blob:b,url:URL.createObjectURL(b)}))}
@@ -1313,7 +1316,7 @@ function vVisita(){
   </div>
   ${draft.estadio?`<div class="card"><h3>Pontos de amostragem</h3><div id="pontos-box">${vPontosVisita(t)}</div></div>
   <div class="card" id="itens">
-    <div class="row between"><h3>O que verificar em ${esc(draft.estadio)}</h3><span class="small muted">Digite os valores de cada ponto separados por espaço: o app calcula a média.</span></div>
+    <div class="row between"><h3>O que verificar em ${esc(draft.estadio)}</h3><span class="small muted">Digite os valores de cada ponto separados por espaço: o app calcula a média. Pragas e doenças sem valor contam como 0 (Verde); para não avaliar, toque em N/A.</span></div>
     ${itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};const m=mean(parseNums(d.resultado));return `<div class="item" data-k="${esc(it.k)}">
       <span class="tag">${esc(it.pilar)}</span><span class="t">${esc(it.item)}</span>
       <div class="ref"><b>Como:</b> ${esc(it.metodo)} · <b>Nível:</b> ${esc(it.nivel)}</div>
@@ -1480,7 +1483,7 @@ function bind(){
     const d=()=>draft.itens[k]=draft.itens[k]||{pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim};
     const res=el.querySelector(".i-res"), mv=el.querySelector(".mean"), pb=el.querySelector(".panos");
     const upd=txt=>{const o=d();o.resultado=txt;const ns=parseNums(txt),m=mean(ns);o.media=it.lim?m:null;
-      if(it.lim){mv.hidden=m==null;mv.querySelector(".mv").textContent=m!=null?br2(m):"";const mn=mv.querySelector(".mn");if(mn)mn.textContent=ns.length;const sg=suggest(m,it.lim);if(sg&&!o.manual){o.situacao=sg;paint(el,sg)}}updGeral()};
+      if(it.lim){mv.hidden=m==null;mv.querySelector(".mv").textContent=m!=null?br2(m):"";const mn=mv.querySelector(".mn");if(mn)mn.textContent=ns.length;const sg=suggest(m,it.lim);if(sg&&(!o.manual||o.situacao==="N/A")){o.situacao=sg;o.manual=false;paint(el,sg)}}updGeral()};
     if(res)res.oninput=()=>upd(res.value);
     if(pb)pb.oninput=()=>{const ins=[...pb.querySelectorAll(".i-pano")];
       upd(ins.map(x=>parseNums(x.value)[0]).filter(x=>x!=null).map(fmtN).join("; "));
@@ -1569,7 +1572,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-x]");if
   try{URL.revokeObjectURL(f.url)}catch{}draft.fotos.splice(i,1);const ph=$("#ph");if(ph)ph.innerHTML=fotosHtml()});
 async function saveVisita(){
   const t=T(draft.talhaoId);
-  const itens=itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||""}});
+  const itens=itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};
+    if(zeroPadrao(it,d))return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:"0",media:it.lim?0:null,situacao:"Verde",obs:d.obs||""};
+    return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||""}});
   const ed=!!draft.editId;
   if(ed&&draft.filaQid&&syncing){toast("Aguarde terminar o envio e toque em Salvar de novo.");return}
   const id=draft.editId||"v-"+uid();const agora=new Date().toISOString();
