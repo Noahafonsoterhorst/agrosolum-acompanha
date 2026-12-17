@@ -481,6 +481,22 @@ async function shrink(file){
     return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.8))}catch{return file}
 }
 
+/* Carimbo na foto: data e hora, local (GPS) e talhão numa faixa embaixo da imagem. Feito ao salvar a visita, quando o GPS já chegou. */
+async function carimbar(f,t){
+  try{const bmp=await createImageBitmap(f.orig||f.blob);const c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;const g=c.getContext("2d");g.drawImage(bmp,0,0);
+    const fs=Math.max(14,Math.round(c.width/42)),pad=Math.round(fs*.6),lh=Math.round(fs*1.3);
+    const dt=new Date(f.quando||Date.now());const quando=dt.toLocaleDateString("pt-BR")+" "+dt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+    const l1=`${quando}${f.galeria?" (arquivo da galeria)":""}`;
+    const l2=f.geo?.x!=null?`${f.geo.y.toFixed(6)}, ${f.geo.x.toFixed(6)}${f.geo.prec!=null?` ±${f.geo.prec} m`:""}`:"Sem local (GPS)";
+    const l3=t?[t.produtor,t.fazenda,t.nome].filter(Boolean).join(" · "):"";
+    const ls=[l1,l2,l3].filter(Boolean);const h=ls.length*lh+pad*2;
+    g.fillStyle="rgba(0,0,0,.55)";g.fillRect(0,c.height-h,c.width,h);
+    g.fillStyle="#fff";g.font=`600 ${fs}px system-ui,sans-serif`;g.textBaseline="top";
+    ls.forEach((l,i)=>g.fillText(l,pad,c.height-h+pad+i*lh,c.width-pad*2));
+    g.font=`700 ${Math.round(fs*.9)}px system-ui,sans-serif`;g.textAlign="right";g.fillText("AgroSolum",c.width-pad,c.height-h+pad,c.width/3);
+    return await new Promise(r=>c.toBlob(b=>r(b||f.blob),"image/jpeg",.85))}catch{return f.blob}
+}
+
 /* ===== Sincronização ===== */
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:"timeout"}),ms))]);
 async function sync(manual){
@@ -1325,7 +1341,7 @@ function draftEditar(v){
   for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o)draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,calc:o.calc||null,manual:o.situacao==="N/A"&&!o.resultado}} // manual:false: ao mudar a contagem, a cor é sugerida de novo; N/A gravado continua N/A (não vira 0)
   const q=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).pop();
   if(q){draft.filaQid=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).map(x=>x.qid);draft.fotosOld=(q.dados.fotos||[]).slice();
-    draft.fotos=(q.blobs||[]).map((b,i)=>({blob:b,url:URL.createObjectURL(b),geo:q.geo?.[i]||null})).slice(q.enviadas||0)}
+    draft.fotos=(q.blobs||[]).map((b,i)=>({blob:b,url:URL.createObjectURL(b),geo:q.geo?.[i]?.x!=null?q.geo[i]:null,quando:q.geo?.[i]?.quando||null,carimbada:true})).slice(q.enviadas||0)}
   else draft.fotosOld=(v.fotos||[]).filter(f=>f.id||f.url).slice();
   return true;
 }
@@ -1748,7 +1764,7 @@ document.addEventListener("input",e=>{
 });
 
 /* ===== Fotos com local (GPS) e comparação com a visita anterior ===== */
-const geoDe=g=>g&&g.x!=null?{x:g.x,y:g.y,...(g.prec!=null?{prec:g.prec}:{})}:{};
+const geoDe=g=>g?{...(g.x!=null?{x:g.x,y:g.y,...(g.prec!=null?{prec:g.prec}:{})}:{}),...(g.quando?{quando:g.quando}:{})}:{};
 function distM(a,b){const kx=111320*Math.cos(a.y*Math.PI/180);return Math.hypot((a.x-b.x)*kx,(a.y-b.y)*110540)}
 function marcarLocalFotos(){
   const pend=()=>(draft?.fotos||[]).filter(f=>!f.geo&&!f.semGeo);
@@ -1865,8 +1881,9 @@ async function saveTalhao(e){
 }
 async function addFotos(e){
   const files=[...e.target.files]; if(!files.length)return;
-  for(const f of files){const b=await shrink(f);draft.fotos.push({blob:b,url:URL.createObjectURL(b)})}
-  if(e.target.id==="v-cam")marcarLocalFotos();else for(const f of draft.fotos)if(!f.geo)f.semGeo=true; // galeria: a foto pode ser de outro lugar
+  const cam=e.target.id==="v-cam";
+  for(const f of files){const b=await shrink(f);draft.fotos.push({blob:b,orig:b,url:URL.createObjectURL(b),quando:cam?Date.now():(f.lastModified||Date.now()),galeria:!cam})}
+  if(cam)marcarLocalFotos();else for(const f of draft.fotos)if(!f.geo)f.semGeo=true; // galeria: a foto pode ser de outro lugar
   const ph=$("#ph"); if(ph) ph.innerHTML=fotosHtml(); e.target.value="";
   toast(`${files.length===1?"Foto adicionada":files.length+" fotos adicionadas"}. Total: ${draft.fotos.length}.`);
 }
@@ -1883,10 +1900,11 @@ async function saveVisita(){
     return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||"",...(d.calc?{calc:d.calc}:{})}});
   const ed=!!draft.editId;
   if(ed&&draft.filaQid&&syncing){toast("Aguarde terminar o envio e toque em Salvar de novo.");return}
+  for(const f of draft.fotos||[])if(!f.carimbada){f.blob=await carimbar(f,t);f.carimbada=true}
   const id=draft.editId||"v-"+uid();const agora=new Date().toISOString();
   const dados={talhaoId:t.id,data:draft.data,estadio:draft.estadio,tecnico:draft.tecnico,chuva:draft.chuva,itens,recomendacoes:draft.recomendacoes,proxima:draft.proxima,fotos:ed?(draft.fotosOld||[]).map(f=>({id:f.id,url:f.url,...geoDe(f)})):[],pontos:draft.pontos||[],cultura:t.cultura,criado:ed&&draft.criado?draft.criado:agora,...(ed?{editado:agora}:{})};
   $("#v-save").disabled=true;
-  const okLocal=await filaPut({qid:"q-"+uid(),tipo:"visita",id,dados,blobs:draft.fotos.map(f=>f.blob),geo:draft.fotos.map(f=>f.geo||null),enviadas:0,criado:agora});
+  const okLocal=await filaPut({qid:"q-"+uid(),tipo:"visita",id,dados,blobs:draft.fotos.map(f=>f.blob),geo:draft.fotos.map(f=>({...(f.geo||{}),quando:f.quando?new Date(f.quando).toISOString():null})),enviadas:0,criado:agora});
   if(!okLocal){$("#v-save").disabled=false;toast("Não foi possível guardar no celular. Tire menos fotos ou libere espaço.");return}
   if(ed&&draft.filaQid)for(const qid of draft.filaQid)await filaDel(qid); // a versão antiga, ainda não enviada, sai da fila
   LS.set("tecnico",draft.tecnico);
