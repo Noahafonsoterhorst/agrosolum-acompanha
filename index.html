@@ -81,7 +81,38 @@ textarea{min-height:72px;resize:vertical}
 .seg button[aria-pressed="true"][data-s="Vermelho"]{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .seg button[aria-pressed="true"][data-s="N/A"]{background:var(--na-bg);border-color:var(--na);color:var(--fg)}
 .mean{font-family:var(--mono);font-size:.82rem;color:var(--accent)}
-.panos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.panos label{width:68px;margin:0;font-size:.75rem}.panos input{text-align:center;padding:8px 4px}
+.panos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.panos .pano{width:72px;display:flex;flex-direction:column;gap:3px}.panos label{margin:0;font-size:.75rem}.panos input{text-align:center;padding:8px 4px}
+.pin{all:unset;cursor:pointer;text-align:center;font-size:.72rem;padding:3px 0;border-radius:6px;border:1px dashed var(--line);color:var(--muted)}.pin[aria-pressed="true"]{border-style:solid;border-color:var(--accent);color:var(--accent);font-weight:600}
+.atalhos{display:flex;gap:6px;flex-wrap:wrap}.atalhos .btn{padding:6px 10px;font-size:.88rem}
+.mapa svg [data-mt]{cursor:pointer}
+.lote{display:flex;flex-direction:column;gap:6px}.lote .lr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:6px 8px;background:var(--sunk);border-radius:8px}.lote .lr input{padding:7px 6px;font-size:.88rem}.lote .lr.mud{outline:2px solid var(--straw)}
+@media (max-width:420px){.lote .lr{grid-template-columns:1fr 1fr}.lote .lr .ln{grid-column:1/-1}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.kpi{background:var(--sunk);border-radius:8px;padding:10px}.kpi b{display:block;font-family:var(--display);font-size:1.7rem;line-height:1}
+#print{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff!important}
+  body>*:not(#print){display:none!important}
+  #print{display:block;color:#1c241d;font-family:var(--body);font-size:11pt;
+    --bg:#fff;--surface:#fff;--sunk:#eef1ec;--line:#cfd6ca;--fg:#1c241d;--muted:#5d6a5e;--accent:#2f6b3a;--accent-fg:#fff;
+    --ok:#2e7d46;--ok-bg:#e1f1e5;--warn:#a87400;--warn-bg:#fbf0d4;--bad:#b3261e;--bad-bg:#f8e0dd;--na:#7b857c;--na-bg:#eceeea}
+  #print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .pcab{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid #2f6b3a;padding-bottom:8px;margin-bottom:10px}
+  #print .pcab img{height:54px}
+  #print h1{font-family:var(--display);font-size:20pt;margin:0;color:#2f6b3a;text-transform:uppercase}
+  #print h2{font-family:var(--display);font-size:13pt;margin:14px 0 6px;color:#2f6b3a;text-transform:uppercase;border-bottom:1px solid #cfd6ca}
+  #print .pinfo{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;font-size:10pt}
+  #print table{width:100%;border-collapse:collapse;font-size:9.5pt}
+  #print th,#print td{border:1px solid #cfd6ca;padding:4px 6px;text-align:left;vertical-align:top}
+  #print th{background:#eef1ec}
+  #print td.s{font-weight:700;text-align:center;white-space:nowrap}
+  #print td.s[data-s="Verde"]{background:#e1f1e5;color:#2e7d46}#print td.s[data-s="Amarelo"]{background:#fbf0d4;color:#a87400}#print td.s[data-s="Vermelho"]{background:#f8e0dd;color:#b3261e}
+  #print .pbox{break-inside:avoid;margin-bottom:8px}
+  #print .pfig{max-width:95mm;margin:4px 0}
+  #print .pfotos{display:flex;flex-wrap:wrap;gap:6px}#print .pfotos img{width:58mm;height:44mm;object-fit:cover;border:1px solid #cfd6ca}
+  #print .prod{margin-top:16px;border-top:1px solid #cfd6ca;padding-top:6px;font-size:8.5pt;color:#5d6a5e;display:flex;justify-content:space-between}
+  #print .pvis{break-inside:avoid;border:1px solid #cfd6ca;border-radius:6px;padding:6px 8px;margin-bottom:8px}
+}
 .stages{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .stages button{flex:0 0 auto;font-family:var(--mono);font-size:.82rem;padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .stages button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
@@ -89,6 +120,7 @@ textarea{min-height:72px;resize:vertical}
 .hist{display:flex;flex-direction:column;gap:8px}
 .hist button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px;border-radius:8px;background:var(--sunk)}
 .hist button:focus-visible{outline:2px solid var(--straw)}
+.hist .hist-b{flex-wrap:wrap}
 .empty{text-align:center;padding:28px 16px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;z-index:20;max-width:calc(100% - 32px)}
 .banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem}
@@ -415,7 +447,7 @@ const br2=n=>n.toFixed(2).replace(".",",");
 const fmtN=n=>String(n).replace(".",",");
 /* média e número de amostras para os relatórios */
 function medTxt(i){if(i.media==null)return "";const n=parseNums(i.resultado).length;return ` (média ${br2(i.media)}${n>1?` em ${n} amostras`:""})`}
-const panoBox=(i,v)=>`<label>Pano ${i+1}<input class="i-pano" inputmode="decimal" autocomplete="off" value="${esc(v)}"></label>`;
+const panoBox=(i,v)=>{const ok=!!draft?.pontos?.[i];return `<div class="pano"><label>Pano ${i+1}<input class="i-pano" inputmode="decimal" autocomplete="off" value="${esc(v)}"></label><button type="button" class="pin" data-pin="${i}" aria-pressed="${ok}" aria-label="Marcar no GPS o local do pano ${i+1}">${ok?"✓ GPS":"📍 GPS"}</button></div>`};
 function suggest(m,lim){if(m==null||!lim)return null;return m>=lim?"Vermelho":m>=lim*.5?"Amarelo":"Verde"}
 function worst(itens){let w="N/A";for(const i of itens||[])if(ORD[i.situacao]>ORD[w])w=i.situacao;return w}
 
@@ -880,7 +912,7 @@ function dentro(pt,rings){let ins=false;for(const r of rings)for(let i=0,j=r.len
 function croquiSVG(per,pontos,opts={}){
   const pr=proj(per);const col={Verde:"var(--ok)",Amarelo:"var(--warn)",Vermelho:"var(--bad)"};
   const polys=per.rings.map(r=>`<polygon points="${r.map(p=>pr.to(p).map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="var(--ok-bg)" stroke="var(--accent)" stroke-width="2"/>`).join("");
-  const pts=(pontos||[]).map((p,i)=>{const [x,y]=pr.to([p.x,p.y]);const c=opts.cores?.[i]?col[opts.cores[i]]:"var(--accent)";return `<g><circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="var(--surface)" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--surface)">${i+1}</text>${opts.rot?.[i]!=null?`<text x="${x+14}" y="${y+4}" font-size="11" font-weight="600" fill="var(--fg)">${opts.rot[i]}</text>`:""}</g>`}).join("");
+  const pts=(pontos||[]).map((p,i)=>{if(!p)return "";const [x,y]=pr.to([p.x,p.y]);const c=opts.cores?.[i]?col[opts.cores[i]]:"var(--accent)";return `<g><circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="var(--surface)" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--surface)">${i+1}</text>${opts.rot?.[i]!=null?`<text x="${x+14}" y="${y+4}" font-size="11" font-weight="600" fill="var(--fg)">${opts.rot[i]}</text>`:""}</g>`}).join("");
   return `<svg viewBox="0 0 ${pr.W} ${pr.H.toFixed(0)}" ${opts.id?`id="${opts.id}"`:""} role="img" aria-label="Croqui do talhão" style="width:100%;height:auto;display:block;${opts.id?"cursor:crosshair;touch-action:manipulation":""}"><rect x="0" y="0" width="${pr.W}" height="${pr.H}" fill="var(--sunk)" rx="8"/>${polys}${pts}<text x="${pr.W-10}" y="18" text-anchor="end" font-size="11" fill="var(--muted)">N ↑</text></svg>`;
 }
 function vPerimetro(t){
@@ -900,17 +932,17 @@ function vMapaPontos(t,per){
   const it=(v.itens||[]).find(i=>i.item===ind);const vals=it?parseNums(it.resultado):[];const lim=it?limDe(t.cultura,v.estadio,it.item):null;
   const cores=v.pontos.map((_,i)=>vals[i]!=null&&lim?suggest(vals[i],lim):null);
   const rot=v.pontos.map((_,i)=>vals[i]!=null?String(vals[i]).replace(".",","):null);
-  return `<div class="small muted">Pontos da visita de ${fmt(v.data)} (${esc(v.estadio)}).</div>
+  return `<div class="small muted">Pontos da visita de ${fmt(v.data)} (${esc(v.estadio)}). Cada ponto mostra a contagem do pano naquele local: pontos amarelos e vermelhos juntos indicam reboleira.</div>
   ${nomes.length?`<div class="stages" role="group" aria-label="Indicador no mapa">${nomes.map(n=>`<button type="button" data-mapa="${esc(n)}" aria-pressed="${n===ind}">${esc(n)}</button>`).join("")}</div>`:""}
   ${croquiSVG(per,v.pontos,{cores,rot})}
   ${lim?`<div class="row small"><span class="pill" data-s="Verde">abaixo de 50% do nível</span><span class="pill" data-s="Amarelo">50–100%</span><span class="pill" data-s="Vermelho">no nível de ação (${lim})</span></div>`:""}`;
 }
 function vPontosVisita(t){
-  const per=perimDe(t);const pts=draft.pontos||[];const n=pts.length;const ult=pts[n-1];
+  const per=perimDe(t);const pts=draft.pontos||[];const n=pts.filter(Boolean).length;const ult=pts.filter(Boolean).pop();
   const gps=`<button class="btn" type="button" id="pt-gps">Marcar ponto pelo GPS</button>`;
   const ctr=`<div class="row"><span class="small"><b>${n}</b> ponto(s) marcado(s)${ult?.prec?` · último com precisão de ${Math.round(ult.prec)} m`:""}</span>${n?`<button class="btn ghost" id="pt-undo" style="padding:6px 10px;font-size:.9rem">Desfazer último</button><button class="btn ghost" id="pt-clear" style="padding:6px 10px;font-size:.9rem">Limpar</button>`:""}</div>`;
   if(!per)return `<div class="small muted">Em cada ponto de amostragem, toque em Marcar ponto pelo GPS, na ordem da amostragem. Com o perímetro do talhão carregado, os pontos também aparecem no croqui.</div><div class="row">${gps}</div>${ctr}`;
-  return `<div class="small muted">Em cada ponto, toque em Marcar ponto pelo GPS (ou toque no croqui). O ponto 1 corresponde ao primeiro valor digitado em cada item, o ponto 2 ao segundo, e assim por diante.</div>
+  return `<div class="small muted">Em cada ponto, toque em Marcar ponto pelo GPS (ou toque no croqui), ou use o 📍 GPS embaixo de cada pano. O ponto 1 corresponde ao pano 1 (primeiro valor de cada item), o ponto 2 ao pano 2, e assim por diante.</div>
   <div class="row">${gps}</div>
   ${croquiSVG(per,pts,{id:"croqui-visita"})}
   ${ctr}`;
@@ -934,8 +966,8 @@ function bindCroqui(){
     },e=>{toast(e.code===1?"Permita o acesso à localização para o app nas configurações do celular.":"Não foi possível obter o GPS. Tente de novo a céu aberto.");redraw()},
     {enableHighAccuracy:true,timeout:25000,maximumAge:0});
   };
-  const u=$("#pt-undo");if(u)u.onclick=()=>{draft.pontos.pop();redraw()};
-  const c=$("#pt-clear");if(c)c.onclick=()=>{draft.pontos=[];redraw()};
+  const u=$("#pt-undo");if(u)u.onclick=()=>{draft.pontos.pop();while(draft.pontos.length&&!draft.pontos[draft.pontos.length-1])draft.pontos.pop();redraw();atualizaPins()};
+  const c=$("#pt-clear");if(c)c.onclick=()=>{draft.pontos=[];redraw();atualizaPins()};
 }
 
 /* ===== Satélite: fica no Claude nesta versão ===== */
@@ -949,7 +981,7 @@ function feitoHoje(tid){return allVisitas().some(v=>v.talhaoId===tid&&v.data===t
 function proximoDaRota(depoisDe){const r=getRota();if(!r)return null;const ids=r.ids.filter(id=>T(id));const i=ids.indexOf(depoisDe);for(const id of ids.slice(i+1).concat(ids.slice(0,Math.max(i,0))))if(!feitoHoje(id))return id;return null}
 
 /* ===== Navegação ===== */
-const ROUTES=["rota","talhoes","visita","cadastro","detalhe","relatorio","aplicacao","safra","clientes","dia"];
+const ROUTES=["rota","talhoes","visita","cadastro","detalhe","relatorio","aplicacao","safra","clientes","dia","mapa","lote","semana"];
 function go(v){if(v==="clientes")recarregarClientes();if(v==="dia"&&!diaData)diaData=today();rotaSel=null;view=v;copyOpen=false;if(location.hash!=="#"+v)location.hash=v;render();scrollTo(0,0)}
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ROUTES.includes(h)&&h!==view){view=h;render()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){if(b.dataset.go==="visita")startDraft(b.dataset.tid||sel);go(b.dataset.go)}});
@@ -959,7 +991,7 @@ function render(){
   for(const n of ["rota","talhoes","visita","cadastro"]) $("#nav-"+n).setAttribute("aria-current",String(view===n));
   $("#fab").hidden=!(view==="talhoes"||view==="detalhe");
   const app=$("#app");
-  const body=view==="cadastro"?vCadastro():view==="visita"?vVisita():view==="detalhe"?vDetalhe():view==="relatorio"?vRelatorio():view==="rota"?vRota():view==="aplicacao"?vAplicacao():view==="safra"?vSafra():view==="clientes"?vClientes():view==="dia"?vDia():vTalhoes();
+  const body=view==="cadastro"?vCadastro():view==="visita"?vVisita():view==="detalhe"?vDetalhe():view==="relatorio"?vRelatorio():view==="rota"?vRota():view==="aplicacao"?vAplicacao():view==="safra"?vSafra():view==="clientes"?vClientes():view==="dia"?vDia():view==="mapa"?vMapa():view==="lote"?vLote():view==="semana"?vSemana():vTalhoes();
   app.innerHTML=`<div id="sync" hidden></div>`+body;
   renderSync();bind();
   if(view==="clientes")carregarClientes();
@@ -1074,6 +1106,8 @@ function vTalhoes(){
   const cnt=s=>list.filter(x=>x.s===s).length;
   return banner()+`
   <div class="row between"><h2>Talhões acompanhados</h2><span class="small muted">${list.length}${filtrado?` de ${total}`:""} talhão(ões) · ${list.reduce((s,x)=>s+(parseFloat(x.t.area)||0),0).toLocaleString("pt-BR",{maximumFractionDigits:1})} ha</span></div>
+  ${total?`<div class="atalhos"><button class="btn ghost" data-go="mapa">Mapa</button><button class="btn ghost" data-go="semana">Resumo da semana</button><button class="btn ghost" data-go="lote">Semeadura em lote</button></div>`:""}
+  ${(()=>{const n=allTalhoes().filter(t=>!t.semeadura).length;return n?`<div class="small muted">${n} talhão(ões) sem data de semeadura não entram no cálculo da primeira visita. <a href="#lote" data-go="lote">Preencher em lote</a></div>`:""})()}
   ${barraFiltro()}
   ${list.length>1?`<div class="filtro row"><label>Ordenar por<select id="ord-t">${Object.entries(ORDENS).map(([k,[r]])=>`<option value="${k}" ${k===ordem?"selected":""}>${r}</option>`).join("")}</select></label></div>`:""}
   ${ordem==="perto"&&list.length?barraGPS():""}
@@ -1091,7 +1125,8 @@ function cardBackup(){
   const velho=!ult||days(ult,today())>=7;
   return `<div class="card" id="bk-card"><div class="row between"><b>Cópia de segurança</b><span class="small ${velho?"":"muted"}">${ult?"Última: "+fmt(ult):"Nenhuma feita neste celular"}</span></div>
     <p class="small muted">Gera um arquivo com todos os talhões, visitas e aplicações deste celular. Funciona sem sinal. Guarde no Drive ou mande para você no WhatsApp.</p>
-    <div class="row"><button class="btn ${velho?"":"ghost"}" id="bk-exp">Exportar backup</button></div></div>`;
+    <div class="row"><button class="btn ${velho?"":"ghost"}" id="bk-exp">Exportar backup</button><label class="btn ghost fupb">Restaurar de um arquivo<input type="file" accept=".json,application/json" id="bk-imp" hidden></label></div>
+    <p class="small muted">Restaurar só acrescenta o que falta neste celular (e o que ficou sem enviar); não apaga nem substitui registros mais novos.</p></div>`;
 }
 const blobParaDataURL=b=>new Promise(res=>{try{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(b)}catch{res(null)}});
 async function montarBackup(){
@@ -1217,7 +1252,7 @@ function vRota(){
   return banner()+`<div class="row between"><h2>Rota de ${fmt(today())}</h2><span class="pill" data-s="${feitos===ids.length?"Verde":"Amarelo"}">${feitos} de ${ids.length} feitos</span></div>
   ${prox?`<button class="btn" data-go="visita" data-tid="${esc(prox)}">Visitar o próximo: ${esc(T(prox).nome)}</button>`:`<div class="sync ok"><span><b>Rota concluída.</b> Todos os talhões de hoje têm visita registrada.</span></div>`}
   <div class="card rota">${ids.map((id,i)=>{const t=T(id),f=feitoHoje(id);return `<div class="r ${f?"done":""}"><span class="n">${i+1}</span><div class="info"><b>${esc(t.nome)}</b><div class="small muted">${esc(t.fazenda)} · ${esc(t.cultura)}</div>${f?"":duePill(dueInfo(t))}</div>${f?`<span class="pill" data-s="Verde">feito</span>`:`<button class="mini" data-up="${i}" aria-label="Subir ${esc(t.nome)}">↑</button><button class="mini" data-down="${i}" aria-label="Descer ${esc(t.nome)}">↓</button><button class="btn ghost" style="padding:6px 10px;font-size:.9rem" data-go="visita" data-tid="${esc(id)}">Visitar</button>`}</div>`}).join("")}</div>
-  <div class="row"><button class="btn ghost" id="rota-edit">Alterar talhões da rota</button><button class="btn ${prox?"ghost":""}" data-go="dia">Relatório do dia</button></div>`;
+  <div class="row"><button class="btn ghost" id="rota-edit">Alterar talhões da rota</button><button class="btn ghost" data-go="mapa">Ver no mapa</button><button class="btn ${prox?"ghost":""}" data-go="dia">Relatório do dia</button></div>`;
 }
 function vCadastro(){
   const t=window._edit&&sel?T(sel)||{}:{};
@@ -1402,7 +1437,7 @@ function vRelatorio(){
   ${v._pend?`<div class="banner">Esta visita está guardada no celular e ainda não foi enviada. O relatório já pode ser copiado.</div>`:""}
   ${prox?`<button class="btn" data-go="visita" data-tid="${esc(prox)}">Próximo talhão da rota: ${esc(T(prox).nome)}</button>`:""}
   <div class="card"><div class="report" id="r-text">${esc(reportText(v))}</div>
-  <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button><button class="btn ghost" id="r-edit">Editar visita</button><button class="btn ghost" id="r-dia">Relatório do dia</button>${irmaos.length?`<button class="btn ghost" id="r-dup">Copiar visita para outro talhão</button>`:""}${v._pend?"":`<button class="btn danger" id="r-del">Excluir visita</button>`}</div>
+  <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button><button class="btn ghost" id="r-pdf">Gerar PDF</button><button class="btn ghost" id="r-edit">Editar visita</button><button class="btn ghost" id="r-dia">Relatório do dia</button>${irmaos.length?`<button class="btn ghost" id="r-dup">Copiar visita para outro talhão</button>`:""}${v._pend?"":`<button class="btn danger" id="r-del">Excluir visita</button>`}</div>
   ${copyOpen?`<div class="card" style="background:var(--sunk)"><label>Talhão de destino (mesma cultura)<select id="r-dest">${irmaos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} · ${esc(x.fazenda)}</option>`).join("")}</select></label><div class="row"><button class="btn" id="r-dup-ok">Abrir cópia para revisar</button><button class="btn ghost" id="r-dup-no">Cancelar</button></div></div>`:""}
   <div id="r-confirm"></div>
   ${v.fotos?.length?`<div class="photos">${v.fotos.map(f=>`<img src="${esc(f.url)}" alt="Foto da visita">`).join("")}</div>`:""}</div>`;
@@ -1464,10 +1499,196 @@ function vDia(){
    ${prods.length>1?`<label>Produtor<select id="dia-prod"><option value="">Todos (${prods.length})</option>${prods.map(p=>`<option ${p===diaProd?"selected":""}>${esc(p)}</option>`).join("")}</select></label>`:""}</div>
   ${vs.length?`<div class="card">${vs.some(v=>v._pend)?`<div class="banner">Há visitas deste dia guardadas no celular e ainda não enviadas. Elas já entram no relatório.</div>`:""}
    <div class="report" id="r-text">${esc(diaText(data,diaProd))}</div>
-   <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button>${navigator.share?`<button class="btn ghost" id="dia-share">Compartilhar</button>`:""}</div>
+   <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button>${navigator.share?`<button class="btn ghost" id="dia-share">Compartilhar</button>`:""}<button class="btn ghost" id="dia-pdf">Gerar PDF</button></div>
    ${prods.length>1&&!diaProd?`<div class="small muted">Para mandar a cada produtor só o que é dele, escolha o produtor acima.</div>`:""}</div>`
   :`<div class="empty"><p>Nenhuma visita registrada em ${fmt(data)}.</p></div>`}`;
 }
+
+/* ===== GPS de cada pano (o pano N é o ponto N da visita) ===== */
+function atualizaPins(){document.querySelectorAll("[data-pin]").forEach(b=>{const ok=!!draft?.pontos?.[+b.dataset.pin];b.setAttribute("aria-pressed",String(ok));b.textContent=ok?"✓ GPS":"📍 GPS"})}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-pin]");if(!b||!draft)return;e.preventDefault();
+  const i=+b.dataset.pin;const t=T(draft.talhaoId);const per=perimDe(t);
+  if(draft.pontos?.[i]&&!confirm(`O pano ${i+1} já tem local marcado. Marcar de novo onde você está?`))return;
+  if(!navigator.geolocation){toast("Este aparelho não informa a localização.");return}
+  document.querySelectorAll(`[data-pin="${i}"]`).forEach(x=>{x.textContent="Buscando…"});
+  navigator.geolocation.getCurrentPosition(p=>{
+    const lon=p.coords.longitude,lat=p.coords.latitude;
+    draft.pontos=draft.pontos||[];while(draft.pontos.length<i)draft.pontos.push(null);
+    draft.pontos[i]={x:+lon.toFixed(6),y:+lat.toFixed(6),prec:Math.round(p.coords.accuracy)};
+    if(per&&!dentro([lon,lat],per.rings))toast(`Pano ${i+1}: você está fora do perímetro do talhão. O local foi marcado mesmo assim.`);
+    else toast(`Local do pano ${i+1} marcado (±${Math.round(p.coords.accuracy)} m).`);
+    const box=$("#pontos-box");if(box){box.innerHTML=vPontosVisita(t);bindCroqui()}
+    atualizaPins();
+  },er=>{toast(er.code===1?"Permita o acesso à localização para o app nas configurações do celular.":"Não foi possível obter o GPS. Tente de novo a céu aberto.");atualizaPins()},
+  {enableHighAccuracy:true,timeout:25000,maximumAge:0});
+});
+
+/* ===== Mapa dos talhões (contornos, sem fundo de satélite: funciona sem sinal) ===== */
+let mapaTid=null;
+function centro(per){const r0=per.rings[0];const r=r0.length>1&&r0[0][0]===r0[r0.length-1][0]&&r0[0][1]===r0[r0.length-1][1]?r0.slice(0,-1):r0;let sx=0,sy=0,n=0;for(const p of r){sx+=p[0];sy+=p[1];n++}let c=[sx/n,sy/n];
+  if(!dentro(c,per.rings)){let best=null,bd=Infinity;for(const p of per.rings[0]){const d=(p[0]-c[0])**2+(p[1]-c[1])**2;if(d<bd){bd=d;best=p}}c=best||c}return c}
+const linkRota=([lon,lat])=>`https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}`;
+function situacaoTalhao(t){const lv=lastVisit(t.id);return {lv,s:lv?worst(lv.itens):"N/A",d:dueInfo(t)}}
+function vMapa(){
+  const ts=filtrar(allTalhoes());const com=ts.filter(t=>perimDe(t)?.rings?.length),sem=ts.filter(t=>!perimDe(t)?.rings?.length);
+  const topo=`<div class="row between"><h2>Mapa dos talhões</h2><button class="btn ghost" data-go="talhoes">Voltar</button></div>${barraFiltro()}`;
+  if(!com.length)return banner()+topo+`<div class="empty"><p>Nenhum talhão com perímetro${ts.length?" neste filtro":""}.</p><p class="small">Carregue o perímetro (KML ou GeoJSON) na tela do talhão.</p></div>`;
+  const rings=com.flatMap(t=>perimDe(t).rings);
+  let ext=rings.flat();const lons=ext.map(p=>p[0]),lats=ext.map(p=>p[1]);
+  const bb=[Math.min(...lons),Math.min(...lats),Math.max(...lons),Math.max(...lats)];
+  const posPerto=minhaPos&&minhaPos.lon>bb[0]-.05&&minhaPos.lon<bb[2]+.05&&minhaPos.lat>bb[1]-.05&&minhaPos.lat<bb[3]+.05;
+  const box=[[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]]];if(posPerto)box.push([minhaPos.lon,minhaPos.lat]);
+  const pr=proj({rings:[box]});
+  const rota=getRota();const ordem=new Map((rota?.ids||[]).map((id,i)=>[id,i+1]));
+  const fill={Verde:"var(--ok)",Amarelo:"var(--warn)",Vermelho:"var(--bad)","N/A":"var(--na)"};
+  const pt=p=>pr.to(p).map(v=>v.toFixed(1)).join(",");
+  const g=com.map(t=>{const per=perimDe(t);const {s,lv,d}=situacaoTalhao(t);const venc=d&&d.diff<=0;const selec=t.id===mapaTid;
+    const pol=per.rings.map(r=>`<polygon points="${r.map(pt).join(" ")}" fill="${fill[s]}" fill-opacity="${selec?.75:.45}" stroke="${venc?"var(--bad)":selec?"var(--fg)":"var(--accent)"}" stroke-width="${selec?3:venc?2.5:1.5}" ${venc?'stroke-dasharray="6 4"':""}/>`).join("");
+    const [cx,cy]=pr.to(centro(per));const n=ordem.get(t.id);
+    return `<g data-mt="${esc(t.id)}">${pol}<text x="${cx.toFixed(1)}" y="${(cy+6).toFixed(1)}" text-anchor="middle" font-size="19" font-weight="700" fill="var(--fg)" paint-order="stroke" stroke="var(--surface)" stroke-width="4">${n?n+". ":""}${esc(t.nome)}</text></g>`}).join("");
+  const eu=posPerto?(()=>{const [x,y]=pr.to([minhaPos.lon,minhaPos.lat]);return `<circle cx="${x}" cy="${y}" r="9" fill="#1a73e8" fill-opacity=".25"/><circle cx="${x}" cy="${y}" r="5" fill="#1a73e8" stroke="#fff" stroke-width="2"/>`})():"";
+  const svg=`<svg viewBox="0 0 ${pr.W} ${pr.H.toFixed(0)}" role="img" aria-label="Mapa dos talhões" style="width:100%;height:auto;display:block"><rect width="${pr.W}" height="${pr.H}" fill="var(--sunk)" rx="8"/>${g}${eu}<text x="${pr.W-10}" y="18" text-anchor="end" font-size="11" fill="var(--muted)">N ↑</text></svg>`;
+  const sel_=mapaTid&&com.find(t=>t.id===mapaTid);
+  const det=sel_?(()=>{const c=centro(perimDe(sel_));const dist=minhaPos?distTalhao(sel_):undefined;return `<div class="card">${cardTalhao(sel_,"",dist)}<div class="row"><a class="btn" href="${linkRota(c)}" target="_blank" rel="noopener">Como chegar</a><button class="btn ghost" data-go="visita" data-tid="${esc(sel_.id)}">Nova visita</button><button class="btn ghost" data-open="${esc(sel_.id)}">Abrir talhão</button></div><div class="small muted">"Como chegar" abre o Google Maps e precisa de sinal para traçar a rota.</div></div>`})():`<div class="small muted">Toque num talhão para ver a situação e abrir a rota até ele.</div>`;
+  return banner()+topo+`<div class="card mapa">${svg}
+   <div class="row small"><span class="pill" data-s="Verde">ok</span><span class="pill" data-s="Amarelo">atenção</span><span class="pill" data-s="Vermelho">ação</span><span class="pill">sem avaliação</span><span class="small muted">Borda vermelha tracejada = visita vencida${rota?" · número = ordem na rota de hoje":""}</span></div>
+   <div class="row"><span class="small muted">${minhaPos?posPerto?`Ponto azul: sua posição (±${minhaPos.prec} m).`:"Sua última posição está longe destes talhões.":"Sem posição do GPS."}</span><button class="btn ghost" id="gps-up" style="padding:6px 10px;font-size:.9rem">${minhaPos?"Atualizar posição":"Mostrar minha posição"}</button></div></div>
+  ${det}
+  ${sem.length?`<div class="small muted">Sem perímetro (não aparecem no mapa): ${sem.map(t=>esc(t.nome)+" · "+esc(t.fazenda)).join("; ")}.</div>`:""}`;
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-mt]");if(g&&view==="mapa"){mapaTid=g.dataset.mt===mapaTid?null:g.dataset.mt;render()}});
+
+/* ===== Relatório em PDF (impressão do navegador: "Salvar como PDF"); funciona sem sinal ===== */
+const LOGO="icons/logo-agrosolum.png";
+const pdfCab=(titulo,sub)=>`<div class="pcab"><div><h1>${esc(titulo)}</h1><div>${sub}</div></div><img src="${LOGO}" alt="AgroSolum"></div>`;
+const pdfRod=()=>`<div class="prod"><span>AgroSolum · Agricultura de precisão · Formosa-GO</span><span>Gerado em ${new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})} pelo AgroSolum Acompanha</span></div>`;
+function itensAvaliados(v){return (v.itens||[]).filter(i=>i.resultado||(i.situacao&&i.situacao!=="N/A"))}
+function pdfVisitaHTML(v){
+  const t=T(v.talhaoId)||{};const dae=t.semeadura?days(t.semeadura,v.data):null;const w=worst(v.itens);
+  const its=itensAvaliados(v);const per=perimDe(t);const ser=t.id?series(t):{};
+  const prev=allVisitas().filter(x=>x.talhaoId===v.talhaoId&&x.id!==v.id&&(x.data||"")<(v.data||"")).sort((a,b)=>(b.data||"").localeCompare(a.data||""))[0];
+  const apl=aplDo(v.talhaoId).filter(a=>a.data<=v.data&&(!prev||a.data>prev.data));
+  const graf=its.filter(i=>i.media!=null&&ser[i.item]?.length>=2).slice(0,4);
+  return pdfCab("Relatório de visita",`${esc(t.produtor||"")} · ${esc(t.fazenda||"")} · <b>${esc(t.nome||"")}</b>`)+
+  `<div class="pinfo"><span>Cultura: <b>${esc(t.cultura||"")} ${esc(t.cultivar||"")}</b></span><span>Área: <b>${esc(t.area||"—")} ha</b></span>
+   <span>Semeadura: <b>${fmt(t.semeadura)}</b>${dae!=null?` (${dae} DAS)`:""}</span><span>Data da visita: <b>${fmt(v.data)}</b></span>
+   <span>Estádio médio: <b>${esc(v.estadio||"")}</b></span><span>Técnico: <b>${esc(v.tecnico||"")}</b></span>
+   ${v.chuva?`<span>Chuva desde a última visita: <b>${esc(v.chuva)} mm</b></span>`:""}<span>Situação geral: <b>${w==="N/A"?"sem avaliação":w}</b></span></div>
+  <h2>Avaliações</h2>
+  ${its.length?`<table><thead><tr><th>Grupo</th><th>Item</th><th>Resultado</th><th>Média</th><th>Nível de ação</th><th>Situação</th></tr></thead><tbody>${its.map(i=>{const n=parseNums(i.resultado).length;return `<tr><td>${esc(i.pilar)}</td><td>${esc(i.item)}${i.obs?`<br><i>${esc(i.obs)}</i>`:""}</td><td>${esc(i.resultado||"—")}</td><td>${i.media!=null?br2(i.media)+(n>1?` <small>(${n} amostras)</small>`:""):"—"}</td><td>${esc(i.nivel||"")}</td><td class="s" data-s="${esc(i.situacao||"N/A")}">${i.situacao&&i.situacao!=="N/A"?esc(i.situacao):"—"}</td></tr>`}).join("")}</tbody></table>`:`<p>Nenhum item avaliado.</p>`}
+  ${per&&v.pontos?.some(Boolean)?(()=>{const ic=its.find(i=>i.media!=null&&limDe(t.cultura,v.estadio,i.item)&&parseNums(i.resultado).length>1);const lim=ic&&limDe(t.cultura,v.estadio,ic.item);const vals=ic?parseNums(ic.resultado):[];
+    return `<div class="pbox"><h2>Pontos de amostragem</h2><div class="pfig">${croquiSVG(per,v.pontos,ic?{cores:v.pontos.map((_,k)=>vals[k]!=null?suggest(vals[k],lim):null),rot:v.pontos.map((_,k)=>vals[k]!=null?fmtN(vals[k]):null)}:{})}</div><small>Ponto N = pano/amostra N de cada item.${ic?` Cores e números: ${esc(ic.item)} (nível ${lim}).`:""}</small></div>`})():""}
+  ${graf.length?`<div class="pbox"><h2>Evolução no talhão</h2>${graf.map(i=>`<div class="pbox"><b>${esc(i.item)}</b><div class="pfig">${chartSVG(ser[i.item],i.item)}</div></div>`).join("")}</div>`:""}
+  ${apl.length?`<div class="pbox"><h2>Aplicações desde a última visita</h2><table><thead><tr><th>Data</th><th>Produto</th><th>Dose</th><th>Alvo</th></tr></thead><tbody>${apl.map(a=>`<tr><td>${fmt(a.data)}</td><td>${esc(a.produto||"")}</td><td>${esc(a.dose?a.dose+" "+(a.unidade||""):"")}</td><td>${esc(a.alvo||"")}</td></tr>`).join("")}</tbody></table></div>`:""}
+  ${v.recomendacoes?`<div class="pbox"><h2>Recomendações</h2><div style="white-space:pre-wrap">${esc(v.recomendacoes)}</div></div>`:""}
+  ${v.proxima?`<p><b>Próxima visita prevista:</b> ${fmt(v.proxima)}</p>`:""}
+  ${v.fotos?.length?`<div class="pbox"><h2>Fotos</h2><div class="pfotos">${v.fotos.map(f=>`<img src="${esc(f.url)}" alt="">`).join("")}</div></div>`:""}
+  <p style="margin-top:14px">Responsável técnico: ____________________________ ${esc(v.tecnico||"")}</p>`+pdfRod();
+}
+function pdfDiaHTML(data,prod){
+  const vs=diaVisitas(data,prod);
+  return pdfCab("Relatório do dia",`${fmt(data)}${prod?` · ${esc(prod)}`:""} · ${vs.length} visita(s)`)+
+  vs.map(v=>{const t=T(v.talhaoId)||{};const w=worst(v.itens);const al=(v.itens||[]).filter(i=>i.situacao==="Vermelho"||i.situacao==="Amarelo").sort((a,b)=>ORD[b.situacao]-ORD[a.situacao]);
+    const ap=aplDo(v.talhaoId).filter(a=>a.data===data);
+    return `<div class="pvis"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t.produtor||"")} · ${esc(t.fazenda||"")} · ${esc(t.nome||"")}${t.area?` (${esc(t.area)} ha)`:""}</b><span>${esc(t.cultura||"")} ${esc(v.estadio||"")} · <b>${w==="N/A"?"sem avaliação":w}</b></span></div>
+    ${al.length?`<table style="margin-top:4px"><tbody>${al.map(i=>`<tr><td>${esc(i.item)}${i.obs?` — <i>${esc(i.obs)}</i>`:""}</td><td>${esc(i.resultado||"—")}${i.media!=null?` (média ${br2(i.media)})`:""}</td><td class="s" data-s="${esc(i.situacao)}">${esc(i.situacao)}</td></tr>`).join("")}</tbody></table>`:`<div>Tudo abaixo do nível de ação.</div>`}
+    ${v.recomendacoes?`<div><b>Recomendações:</b> ${esc(v.recomendacoes)}</div>`:""}${ap.length?`<div><b>Aplicações do dia:</b> ${ap.map(a=>esc(`${a.produto||""} ${a.dose?a.dose+" "+(a.unidade||""):""}`)).join("; ")}</div>`:""}${v.proxima?`<div><b>Próxima visita:</b> ${fmt(v.proxima)}</div>`:""}</div>`}).join("")+pdfRod();
+}
+async function imprimir(html,nome){
+  let el=$("#print");if(!el){el=document.createElement("div");el.id="print";document.body.append(el)}
+  el.innerHTML=html;
+  await Promise.all([...el.querySelectorAll("img")].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,5000)})));
+  const tit=document.title;document.title=nome;
+  const fim=()=>{document.title=tit;window.removeEventListener("afterprint",fim)};window.addEventListener("afterprint",fim);
+  toast('Na janela de impressão, escolha "Salvar como PDF".');
+  setTimeout(()=>{try{window.print()}catch{toast("Este navegador não permite gerar o PDF.")}},300);
+}
+const nomeArq=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+document.addEventListener("click",e=>{
+  if(e.target.closest("#r-pdf")){const v=allVisitas().find(x=>x.id===viewVisita);if(!v)return;const t=T(v.talhaoId)||{};imprimir(pdfVisitaHTML(v),`AgroSolum-visita-${nomeArq(t.fazenda)}-${nomeArq(t.nome)}-${v.data}`)}
+  if(e.target.closest("#dia-pdf")){const d=diaData||today();imprimir(pdfDiaHTML(d,diaProd),`AgroSolum-dia-${d}${diaProd?"-"+nomeArq(diaProd):""}`)}
+});
+
+/* ===== Semeadura e cultivar em lote ===== */
+function vLote(){
+  const ts=filtrar(allTalhoes()).sort((a,b)=>ordPT(a.produtor||"",b.produtor||"")||ordPT(a.fazenda||"",b.fazenda||"")||(a.nome||"").localeCompare(b.nome||"","pt-BR",{numeric:true}));
+  const cults=[...new Set(allTalhoes().map(t=>t.cultivar).filter(Boolean))].sort(ordPT);
+  let faz="";
+  return banner()+`<div class="row between"><h2>Semeadura e cultivar em lote</h2><button class="btn ghost" data-go="talhoes">Voltar</button></div>
+  ${barraFiltro()}
+  <div class="card"><div class="small muted">Preencha só o que mudou; os campos alterados ficam marcados. Funciona sem sinal: tudo vai pela fila de envio.</div>
+   <div class="row"><label>Data para os vazios<input type="date" id="lt-d"></label><label>Cultivar para os vazios<input id="lt-c" list="lt-cults"></label><button class="btn ghost" id="lt-fill" style="align-self:flex-end">Preencher vazios</button></div>
+   <datalist id="lt-cults">${cults.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+   <div class="lote">${ts.map(t=>{const h=(t.produtor||"")+" · "+(t.fazenda||"");const cab=h!==faz?(faz=h,`<b class="small" style="margin-top:6px">${esc(h)}</b>`):"";
+     return cab+`<div class="lr" data-lt="${esc(t.id)}"><span class="ln"><b>${esc(t.nome)}</b> <span class="small muted">${esc(t.cultura||"")} · ${esc(t.area||"—")} ha</span></span><input type="date" class="lt-s" value="${esc(t.semeadura||"")}" data-orig="${esc(t.semeadura||"")}" aria-label="Semeadura de ${esc(t.nome)}"><input class="lt-cv" list="lt-cults" value="${esc(t.cultivar||"")}" data-orig="${esc(t.cultivar||"")}" placeholder="cultivar" aria-label="Cultivar de ${esc(t.nome)}"></div>`}).join("")}</div>
+   <div class="row"><button class="btn" id="lt-save">Salvar alterações</button><span class="small muted" id="lt-n"></span></div></div>`;
+}
+function loteMarca(){let n=0;document.querySelectorAll(".lr").forEach(r=>{const m=[...r.querySelectorAll("input")].some(i=>i.value.trim()!==i.dataset.orig);r.classList.toggle("mud",m);if(m)n++});const s=$("#lt-n");if(s)s.textContent=n?`${n} talhão(ões) alterado(s)`:""}
+document.addEventListener("input",e=>{if(e.target.closest(".lr"))loteMarca()});
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#lt-fill")){const d=$("#lt-d").value,c=$("#lt-c").value.trim();if(!d&&!c){toast("Informe a data ou a cultivar.");return}
+    document.querySelectorAll(".lr").forEach(r=>{const s=r.querySelector(".lt-s"),cv=r.querySelector(".lt-cv");if(d&&!s.value)s.value=d;if(c&&!cv.value.trim())cv.value=c});loteMarca()}
+  if(e.target.closest("#lt-save")){
+    const mud=[...document.querySelectorAll(".lr.mud")];if(!mud.length){toast("Nada alterado.");return}
+    const b=$("#lt-save");b.disabled=true;const agora=new Date().toISOString();
+    for(const r of mud){const t=T(r.dataset.lt);if(!t)continue;const {id:_i,_pend:_p,...rest}=t;
+      const dados={...rest,semeadura:r.querySelector(".lt-s").value,cultivar:r.querySelector(".lt-cv").value.trim(),atualizado:agora};
+      if(!await filaPut({qid:"q-"+uid(),tipo:"talhao",id:t.id,dados,criado:agora})){b.disabled=false;toast("Não foi possível guardar no celular.");return}}
+    await loadFila();toast(`${mud.length} talhão(ões) atualizado(s).${online?"":" Serão enviados quando houver sinal."}`);go("talhoes");sync();
+  }
+});
+
+/* ===== Resumo da semana (últimos 7 dias) ===== */
+function vSemana(){
+  const ts=filtrar(allTalhoes());const ids=new Set(ts.map(t=>t.id));const ini=addDays(today(),-6);
+  const vs=allVisitas().filter(v=>ids.has(v.talhaoId)&&v.data>=ini&&v.data<=today());
+  const sit=ts.map(t=>({t,...situacaoTalhao(t)}));
+  const venc=sit.filter(x=>x.d&&x.d.diff<=0).sort((a,b)=>a.d.diff-b.d.diff),aVencer=sit.filter(x=>x.d&&x.d.diff>0&&x.d.diff<=3);
+  const cnt=s=>sit.filter(x=>x.lv&&x.s===s).length;
+  const sub=[];
+  for(const t of ts){const h=allVisitas().filter(v=>v.talhaoId===t.id).sort((a,b)=>(b.data||"").localeCompare(a.data||""));if(h.length<2||h[0].data<ini)continue;
+    for(const i of h[0].itens||[]){if(i.media==null)continue;const o=(h[1].itens||[]).find(x=>x.item===i.item);const lim=limDe(t.cultura,h[0].estadio,i.item);
+      if(o&&o.media!=null&&i.media>o.media&&(!lim||i.media>=lim*.5))sub.push({t,i,o,lim})}}
+  const apl=allApl().filter(a=>ids.has(a.talhaoId)&&a.data>=ini&&a.data<=today()).sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+  const semSem=ts.filter(t=>!t.semeadura).length;
+  const linha=(t,extra)=>`<button class="hist-b" data-open="${esc(t.id)}"><span><b>${esc(t.nome)}</b> <span class="small muted">· ${esc(t.fazenda)}</span></span>${extra}</button>`;
+  return banner()+`<div class="row between"><h2>Resumo da semana</h2><button class="btn ghost" data-go="talhoes">Voltar</button></div>
+  <div class="small muted">De ${fmt(ini)} a ${fmt(today())}. Lê só o que está no celular.</div>
+  ${barraFiltro()}
+  <div class="kpis"><div class="kpi"><b>${vs.length}</b>visita(s) em ${new Set(vs.map(v=>v.talhaoId)).size} talhão(ões)</div><div class="kpi"><b>${venc.length}</b>com visita vencida</div><div class="kpi"><b>${aVencer.length}</b>vencem em até 3 dias</div><div class="kpi"><b>${apl.length}</b>aplicação(ões) registradas</div></div>
+  <div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${sit.filter(x=>!x.lv).length} sem visita</span></div>
+  <div class="card"><h3>Pragas e doenças subindo</h3><div class="small muted">Última visita (nesta semana) maior que a anterior e já a 50% ou mais do nível de ação.</div>
+   ${sub.length?`<div class="hist">${sub.map(({t,i,o,lim})=>linha(t,`<span class="small">${esc(i.item)}: ${br2(o.media)} → <b>${br2(i.media)}</b>${lim?` · nível ${lim}`:""} <span class="pill" data-s="${esc(i.situacao)}">${esc(i.situacao)}</span></span>`)).join("")}</div>`:`<div class="small">Nenhuma alta relevante.</div>`}</div>
+  <div class="card"><h3>Visitas vencidas</h3>${venc.length?`<div class="hist">${venc.map(x=>linha(x.t,duePill(x.d))).join("")}</div>`:`<div class="small">Nenhuma.</div>`}
+   ${aVencer.length?`<h3>Vencem em até 3 dias</h3><div class="hist">${aVencer.map(x=>linha(x.t,duePill(x.d))).join("")}</div>`:""}</div>
+  <div class="card"><h3>Aplicações da semana</h3>${apl.length?`<div class="hist">${apl.map(a=>{const t=T(a.talhaoId);return t?linha(t,`<span class="small">${fmt(a.data)} · ${esc(a.produto||"")}${a.alvo?" · "+esc(a.alvo):""}</span>`):""}).join("")}</div>`:`<div class="small">Nenhuma aplicação registrada.</div>`}</div>
+  ${semSem?`<div class="small muted">${semSem} talhão(ões) sem data de semeadura. <a href="#lote" data-go="lote">Preencher em lote</a></div>`:""}`;
+}
+
+/* ===== Restaurar backup: só acrescenta o que falta; nunca ressuscita excluídos nem substitui versão mais nova ===== */
+const marcaTempo=d=>d?.editado||d?.atualizado||d?.criado||"";
+async function restaurarBackup(file){
+  let bk;try{bk=JSON.parse(await file.text())}catch{toast("Arquivo inválido: não é um backup do app.");return}
+  if(bk?.app!=="AgroSolum Acompanha"||bk.formato!==1||!bk.colecoes){toast("Este arquivo não é um backup do AgroSolum Acompanha (formato 1).");return}
+  if(navigator.onLine){toast("Conferindo o que já está no servidor…");await puxar()}
+  const TIPO={talhoes:"talhao",visitas:"visita",aplicacoes:"aplicacao"};const COL={talhao:"talhoes",visita:"visitas",aplicacao:"aplicacoes"};
+  const loc={};for(const c in TIPO)loc[c]=new Map((await espelho.raw(c)).map(r=>[r.id,r]));
+  await loadFila();const naFila=new Set(fila.map(q=>q.tipo+"/"+q.id));
+  const novos=[];const cont={talhao:0,visita:0,aplicacao:0};
+  for(const c in TIPO)for(const d of bk.colecoes[c]||[]){const {id,_atualizado,...dados}=d;if(!id||loc[c].has(id)||naFila.has(TIPO[c]+"/"+id))continue;novos.push({tipo:TIPO[c],id,dados,fotos:[]});cont[TIPO[c]]++}
+  for(const p of bk.pendentes||[]){const c=COL[p.tipo];if(!c||!p.id||naFila.has(p.tipo+"/"+p.id)||novos.some(n=>n.tipo===p.tipo&&n.id===p.id))continue;
+    const r=loc[c].get(p.id);if(r&&(r.deleted||marcaTempo(r.dados)>=marcaTempo(p.dados)))continue;
+    novos.push({tipo:p.tipo,id:p.id,dados:p.dados,fotos:p.fotosNaoEnviadas||[]});cont[p.tipo]++}
+  if(!novos.length){toast("Nada a restaurar: tudo deste arquivo já está neste celular ou no servidor.");return}
+  const vazio=!Object.values(loc).some(m=>m.size);
+  if(!confirm(`Restaurar do backup de ${fmt((bk.gerado||"").slice(0,10))}: ${cont.talhao} talhão(ões), ${cont.visita} visita(s) e ${cont.aplicacao} aplicação(ões) que não estão neste celular?${!navigator.onLine&&vazio?"\n\nVocê está sem sinal: o app não conseguiu conferir o servidor. Se possível, restaure com internet.":""}`))return;
+  const agora=new Date().toISOString();let ok=0;
+  for(const n of novos){const blobs=[];for(const u of n.fotos){try{blobs.push(await (await fetch(u)).blob())}catch{}}
+    if(await filaPut({qid:"q-"+uid(),tipo:n.tipo,id:n.id,dados:n.dados,blobs,enviadas:0,criado:agora}))ok++}
+  await loadFila();toast(`${ok} registro(s) restaurado(s).${online?" Enviando…":" Serão enviados quando houver sinal."}`);render();sync();
+}
+document.addEventListener("change",e=>{if(e.target.id==="bk-imp"){const f=e.target.files?.[0];e.target.value="";if(f)restaurarBackup(f)}});
 
 /* ===== Eventos ===== */
 function bind(){
@@ -1613,6 +1834,7 @@ const espelho=(()=>{
     r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch{res(null)}}));
   return{
     async all(col){const d=await open();if(!d)return[];return new Promise(res=>{try{const q=d.transaction("docs").objectStore("docs").index("col").getAll(col);q.onsuccess=()=>res((q.result||[]).filter(x=>!x.deleted));q.onerror=()=>res([])}catch{res([])}})},
+    async raw(col){const d=await open();if(!d)return[];return new Promise(res=>{try{const q=d.transaction("docs").objectStore("docs").index("col").getAll(col);q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch{res([])}})},
     async put(rows){const d=await open();if(!d||!rows.length)return;await new Promise(res=>{try{const t=d.transaction("docs","readwrite");const s=t.objectStore("docs");for(const r of rows)s.put({colecao:r.colecao,id:r.id,dados:r.dados||{},deleted:!!r.deleted,updated_at:r.updated_at||null,key:r.colecao+"/"+r.id});t.oncomplete=t.onerror=()=>res()}catch{res()}})},
     async limpar(){const d=await open();if(!d)return;await new Promise(res=>{try{const t=d.transaction("docs","readwrite");t.objectStore("docs").clear();t.oncomplete=t.onerror=()=>res()}catch{res()}})}
   };

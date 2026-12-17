@@ -84,6 +84,12 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 - **Fotos da visita:** botão "Tirar foto" (`capture="environment"`, câmera direta) e "Da galeria"; o × remove a foto do rascunho.
 - **Aplicação:** "+ Adicionar outro produto à calda" guarda o produto em `aplDraft.itens`; ao salvar, cada produto vira um registro (ver formato de `aplicacoes`).
 - **Editar visita:** botão "Editar visita" no relatório da visita (`draftEditar()`). Salva com o mesmo id (substitui), mantém `criado` e grava `editado`. Fotos já enviadas ficam em `draft.fotosOld` e podem ser removidas; visita ainda na fila tem a entrada antiga removida e as fotos não enviadas passam ao rascunho. Talhão travado na edição.
+- **GPS de cada pano:** botão "📍 GPS" embaixo de cada pano; o pano N grava `pontos[N]` (a lista pode ter `null` nos panos sem local). O croqui do talhão e o PDF colorem cada ponto pela contagem do pano (reboleiras).
+- **Mapa** (tela `mapa`, `vMapa()`): contornos de todos os talhões do filtro, pintados pela situação da última visita; borda vermelha tracejada = visita vencida; número = ordem na rota do dia; ponto azul = posição do GPS. Tocar num talhão mostra o cartão e "Como chegar" (link do Google Maps para o centro do talhão; precisa de sinal só para traçar a rota).
+- **PDF** (`imprimir()`, `pdfVisitaHTML()`, `pdfDiaHTML()`): botão "Gerar PDF" no relatório da visita e no relatório do dia. Monta `#print` com logo, tabela, croqui, gráfico de evolução, aplicações, recomendações e fotos, e chama `window.print()` ("Salvar como PDF"). Funciona sem sinal (fotos já enviadas precisam de sinal para aparecer).
+- **Semeadura em lote** (tela `lote`, `vLote()`): data de semeadura e cultivar de vários talhões de uma vez, com "Preencher vazios"; só os alterados vão para a fila.
+- **Resumo da semana** (tela `semana`, `vSemana()`): últimos 7 dias — visitas feitas, vencidas e a vencer, situação, pragas e doenças subindo (última visita maior que a anterior e a 50% ou mais do nível) e aplicações.
+- **Restaurar backup** (`restaurarBackup()`, botão no cartão Cópia de segurança): com sinal, puxa o servidor antes; só acrescenta pela fila o que não existe no celular nem no servidor (excluídos não voltam) e pendentes mais novos que a versão local, com as fotos não enviadas.
 - **Relatório do dia** (tela `dia`, `vDia()`/`diaText()`): visitas de uma data (padrão hoje), por produtor e fazenda, com filtro de produtor para mandar a cada um. Mostra só itens amarelos e vermelhos, recomendações, próxima visita e as aplicações do dia. Lê do celular, funciona sem sinal. Entra pela Rota do dia e pelo relatório da visita.
 
 ### Backup (bloco "Cópia de segurança" em `index.html`)
@@ -145,7 +151,6 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 ## Fora do escopo desta versão (ideias combinadas)
 
 - Curva de satélite (NDVI/NDRE): continua no Claude, pela ClaudIA Geo, que não tem acesso externo.
-- Importar (restaurar) um arquivo de backup no app.
 - Empacotar para a Play Store.
 
 ## Cuidados
