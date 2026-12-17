@@ -88,6 +88,10 @@ textarea{min-height:72px;resize:vertical}
 .lote{display:flex;flex-direction:column;gap:6px}.lote .lr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:6px 8px;background:var(--sunk);border-radius:8px}.lote .lr input{padding:7px 6px;font-size:.88rem}.lote .lr.mud{outline:2px solid var(--straw)}
 @media (max-width:420px){.lote .lr{grid-template-columns:1fr 1fr}.lote .lr .ln{grid-column:1/-1}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.kpi{background:var(--sunk);border-radius:8px;padding:10px}.kpi b{display:block;font-family:var(--display);font-size:1.7rem;line-height:1}
+.calc{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0}.calc summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem}
+.ctab{width:100%;border-collapse:collapse;margin:6px 0;font-size:.82rem}.ctab th{font-weight:600;text-align:left;color:var(--muted);padding:2px}.ctab td{padding:2px}.ctab td:first-child{font-family:var(--mono);color:var(--muted);width:2.5em}.ctab input{padding:7px 5px;text-align:center}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.cmp figure{margin:0}.cmp img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.cmp figcaption{font-size:.75rem;color:var(--muted)}.cmp-v{aspect-ratio:4/3;display:grid;place-items:center;border:1px dashed var(--line);border-radius:8px}
+.ph .geo{position:absolute;left:3px;bottom:3px;font-size:.65rem;background:rgba(0,0,0,.55);color:#fff;border-radius:4px;padding:0 3px}
 #print{display:none}
 @media print{
   @page{size:A4;margin:14mm}
@@ -465,7 +469,7 @@ function cacheSave(){LS.set("talhoes",talhoes);LS.set("visitas",srvVisitas.slice
 /* lista combinada: o que já está no servidor + o que está na fila */
 function allTalhoes(){const m=new Map(talhoes.map(t=>[t.id,t]));for(const q of fila)if(q.tipo==="talhao")m.set(q.id,{...q.dados,id:q.id,_pend:true});return [...m.values()]}
 const urls=new Map();
-function fotoURLs(q){return (q.blobs||[]).map((b,i)=>{const k=q.qid+":"+i;if(!urls.has(k))urls.set(k,URL.createObjectURL(b));return {url:urls.get(k)}})}
+function fotoURLs(q){return (q.blobs||[]).map((b,i)=>{const k=q.qid+":"+i;if(!urls.has(k))urls.set(k,URL.createObjectURL(b));return {url:urls.get(k),...geoDe(q.geo?.[i])}})}
 function fotosBase(q){const f=q.dados.fotos||[];return f.slice(0,f.length-(q.enviadas||0))} // fotos já enviadas antes (visita editada), sem as que vieram dos blobs desta fila
 function allVisitas(){const m=new Map(srvVisitas.map(v=>[v.id,v]));for(const q of fila)if(q.tipo==="visita")m.set(q.id,{...q.dados,id:q.id,_pend:true,fotos:fotosBase(q).concat(fotoURLs(q))});return [...m.values()]}
 const T=id=>allTalhoes().find(x=>x.id===id);
@@ -491,7 +495,7 @@ async function sync(manual){
         const fotos=(q.dados.fotos||[]).slice();
         if(q.blobs?.length){
           if(!assets) throw {code:"no_assets"};
-          for(let i=q.enviadas||0;i<q.blobs.length;i++){const r=await withTimeout(assets.upload(q.blobs[i]),60000);fotos.push({id:r.id,url:r.url});q.enviadas=i+1;q.dados.fotos=fotos.slice();await filaPut(q)}
+          for(let i=q.enviadas||0;i<q.blobs.length;i++){const r=await withTimeout(assets.upload(q.blobs[i]),60000);fotos.push({id:r.id,url:r.url,...geoDe(q.geo?.[i])});q.enviadas=i+1;q.dados.fotos=fotos.slice();await filaPut(q)}
         }
         await withTimeout(db.collection("visitas").doc(q.id).set({...q.dados,fotos}),15000);
       }
@@ -913,7 +917,8 @@ function croquiSVG(per,pontos,opts={}){
   const pr=proj(per);const col={Verde:"var(--ok)",Amarelo:"var(--warn)",Vermelho:"var(--bad)"};
   const polys=per.rings.map(r=>`<polygon points="${r.map(p=>pr.to(p).map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="var(--ok-bg)" stroke="var(--accent)" stroke-width="2"/>`).join("");
   const pts=(pontos||[]).map((p,i)=>{if(!p)return "";const [x,y]=pr.to([p.x,p.y]);const c=opts.cores?.[i]?col[opts.cores[i]]:"var(--accent)";return `<g><circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="var(--surface)" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--surface)">${i+1}</text>${opts.rot?.[i]!=null?`<text x="${x+14}" y="${y+4}" font-size="11" font-weight="600" fill="var(--fg)">${opts.rot[i]}</text>`:""}</g>`}).join("");
-  return `<svg viewBox="0 0 ${pr.W} ${pr.H.toFixed(0)}" ${opts.id?`id="${opts.id}"`:""} role="img" aria-label="Croqui do talhão" style="width:100%;height:auto;display:block;${opts.id?"cursor:crosshair;touch-action:manipulation":""}"><rect x="0" y="0" width="${pr.W}" height="${pr.H}" fill="var(--sunk)" rx="8"/>${polys}${pts}<text x="${pr.W-10}" y="18" text-anchor="end" font-size="11" fill="var(--muted)">N ↑</text></svg>`;
+  const fts=(opts.fotos||[]).map(f=>{const [x,y]=pr.to([f.x,f.y]);return `<g><rect x="${(x-17).toFixed(1)}" y="${(y-13).toFixed(1)}" width="34" height="26" rx="5" fill="#1a73e8" stroke="var(--surface)" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">F${f.n}</text></g>`}).join("");
+  return `<svg viewBox="0 0 ${pr.W} ${pr.H.toFixed(0)}" ${opts.id?`id="${opts.id}"`:""} role="img" aria-label="Croqui do talhão" style="width:100%;height:auto;display:block;${opts.id?"cursor:crosshair;touch-action:manipulation":""}"><rect x="0" y="0" width="${pr.W}" height="${pr.H}" fill="var(--sunk)" rx="8"/>${polys}${pts}${fts}<text x="${pr.W-10}" y="18" text-anchor="end" font-size="11" fill="var(--muted)">N ↑</text></svg>`;
 }
 function vPerimetro(t){
   if(perimEscolha&&perimEscolha.tid===t.id){
@@ -1136,7 +1141,7 @@ async function montarBackup(){
   const pendentes=[];
   for(const q of await filaAll()){
     const fotos=[];for(const b of q.blobs||[]){const u=await blobParaDataURL(b);if(u)fotos.push(u)}
-    pendentes.push({tipo:q.tipo,id:q.id,criado:q.criado,dados:q.dados,fotosNaoEnviadas:fotos});
+    pendentes.push({tipo:q.tipo,id:q.id,criado:q.criado,dados:q.dados,fotosNaoEnviadas:fotos,geo:(q.geo||[]).slice(q.enviadas||0)});
   }
   return {app:"AgroSolum Acompanha",formato:1,gerado:new Date().toISOString(),usuario:USER?.email||null,
     resumo:{talhoes:colecoes.talhoes.length,visitas:colecoes.visitas.length,aplicacoes:colecoes.aplicacoes.length,pendentes:pendentes.length},
@@ -1317,10 +1322,10 @@ function draftEditar(v){
   const t=T(v.talhaoId);if(!t)return false;
   startDraft(v.talhaoId);
   Object.assign(draft,{editId:v.id,criado:v.criado,data:v.data||today(),estadio:v.estadio||"",tecnico:v.tecnico||draft.tecnico,chuva:v.chuva||"",recomendacoes:v.recomendacoes||"",proxima:v.proxima||"",pontos:(v.pontos||[]).slice(),fotosOld:[]});
-  for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o)draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,manual:o.situacao==="N/A"&&!o.resultado}} // manual:false: ao mudar a contagem, a cor é sugerida de novo; N/A gravado continua N/A (não vira 0)
+  for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o)draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,calc:o.calc||null,manual:o.situacao==="N/A"&&!o.resultado}} // manual:false: ao mudar a contagem, a cor é sugerida de novo; N/A gravado continua N/A (não vira 0)
   const q=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).pop();
   if(q){draft.filaQid=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).map(x=>x.qid);draft.fotosOld=(q.dados.fotos||[]).slice();
-    draft.fotos=(q.blobs||[]).slice(q.enviadas||0).map(b=>({blob:b,url:URL.createObjectURL(b)}))}
+    draft.fotos=(q.blobs||[]).map((b,i)=>({blob:b,url:URL.createObjectURL(b),geo:q.geo?.[i]||null})).slice(q.enviadas||0)}
   else draft.fotosOld=(v.fotos||[]).filter(f=>f.id||f.url).slice();
   return true;
 }
@@ -1355,7 +1360,7 @@ function vVisita(){
     ${itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};const m=mean(parseNums(d.resultado));return `<div class="item" data-k="${esc(it.k)}">
       <span class="tag">${esc(it.pilar)}</span><span class="t">${esc(it.item)}</span>
       <div class="ref"><b>Como:</b> ${esc(it.metodo)} · <b>Nível:</b> ${esc(it.nivel)}</div>
-      ${fichasDo(it.item,t.cultura).map(vFicha).join("")}
+      ${fichasDo(it.item,t.cultura).map(vFicha).join("")}${calcHTML(it,d,t)}
       ${ehPano(it)?`<div class="small"><b>Contagem por pano</b> <span class="muted">(um campo por pano; ao preencher o último, aparece outro)</span></div>
       <div class="panos">${parseNums(d.resultado).map(fmtN).concat([""]).map((v,i)=>panoBox(i,v)).join("")}</div>`
       :`<label>Resultado<input class="i-res" id="res-${esc(it.k)}" value="${esc(d.resultado)}" placeholder="${it.lim?"ex.: 1 0,5 2 1,5":"observação"}"></label>`}
@@ -1440,7 +1445,9 @@ function vRelatorio(){
   <div class="row"><button class="btn" id="r-copy">Copiar para WhatsApp</button><button class="btn ghost" id="r-pdf">Gerar PDF</button><button class="btn ghost" id="r-edit">Editar visita</button><button class="btn ghost" id="r-dia">Relatório do dia</button>${irmaos.length?`<button class="btn ghost" id="r-dup">Copiar visita para outro talhão</button>`:""}${v._pend?"":`<button class="btn danger" id="r-del">Excluir visita</button>`}</div>
   ${copyOpen?`<div class="card" style="background:var(--sunk)"><label>Talhão de destino (mesma cultura)<select id="r-dest">${irmaos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} · ${esc(x.fazenda)}</option>`).join("")}</select></label><div class="row"><button class="btn" id="r-dup-ok">Abrir cópia para revisar</button><button class="btn ghost" id="r-dup-no">Cancelar</button></div></div>`:""}
   <div id="r-confirm"></div>
-  ${v.fotos?.length?`<div class="photos">${v.fotos.map(f=>`<img src="${esc(f.url)}" alt="Foto da visita">`).join("")}</div>`:""}</div>`;
+  ${v.fotos?.length?`<div class="photos">${v.fotos.map((f,i)=>`<span class="ph"><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="Foto ${i+1} da visita"></a>${f.x!=null?`<span class="geo">F${i+1} 📍</span>`:""}</span>`).join("")}</div>`:""}
+  ${(()=>{const per=t&&perimDe(t);const fs=fotosNoCroqui(v);return per&&(fs.length||v.pontos?.some(Boolean))?`<div class="small muted">Croqui: círculos = pontos/panos; quadrados azuis = local das fotos.</div>${croquiSVG(per,v.pontos||[],{fotos:fs})}`:""})()}</div>
+  ${vComparar(v)}`;
 }
 
 /* ===== Relatório do dia =====
@@ -1577,13 +1584,13 @@ function pdfVisitaHTML(v){
    ${v.chuva?`<span>Chuva desde a última visita: <b>${esc(v.chuva)} mm</b></span>`:""}<span>Situação geral: <b>${w==="N/A"?"sem avaliação":w}</b></span></div>
   <h2>Avaliações</h2>
   ${its.length?`<table><thead><tr><th>Grupo</th><th>Item</th><th>Resultado</th><th>Média</th><th>Nível de ação</th><th>Situação</th></tr></thead><tbody>${its.map(i=>{const n=parseNums(i.resultado).length;return `<tr><td>${esc(i.pilar)}</td><td>${esc(i.item)}${i.obs?`<br><i>${esc(i.obs)}</i>`:""}</td><td>${esc(i.resultado||"—")}</td><td>${i.media!=null?br2(i.media)+(n>1?` <small>(${n} amostras)</small>`:""):"—"}</td><td>${esc(i.nivel||"")}</td><td class="s" data-s="${esc(i.situacao||"N/A")}">${i.situacao&&i.situacao!=="N/A"?esc(i.situacao):"—"}</td></tr>`}).join("")}</tbody></table>`:`<p>Nenhum item avaliado.</p>`}
-  ${per&&v.pontos?.some(Boolean)?(()=>{const ic=its.find(i=>i.media!=null&&limDe(t.cultura,v.estadio,i.item)&&parseNums(i.resultado).length>1);const lim=ic&&limDe(t.cultura,v.estadio,ic.item);const vals=ic?parseNums(ic.resultado):[];
-    return `<div class="pbox"><h2>Pontos de amostragem</h2><div class="pfig">${croquiSVG(per,v.pontos,ic?{cores:v.pontos.map((_,k)=>vals[k]!=null?suggest(vals[k],lim):null),rot:v.pontos.map((_,k)=>vals[k]!=null?fmtN(vals[k]):null)}:{})}</div><small>Ponto N = pano/amostra N de cada item.${ic?` Cores e números: ${esc(ic.item)} (nível ${lim}).`:""}</small></div>`})():""}
+  ${per&&(v.pontos?.some(Boolean)||fotosNoCroqui(v).length)?(()=>{const ic=its.find(i=>i.media!=null&&limDe(t.cultura,v.estadio,i.item)&&parseNums(i.resultado).length>1);const lim=ic&&limDe(t.cultura,v.estadio,ic.item);const vals=ic?parseNums(ic.resultado):[];
+    return `<div class="pbox"><h2>Pontos de amostragem</h2><div class="pfig">${croquiSVG(per,v.pontos,{fotos:fotosNoCroqui(v),...(ic?{cores:v.pontos.map((_,k)=>vals[k]!=null?suggest(vals[k],lim):null),rot:v.pontos.map((_,k)=>vals[k]!=null?fmtN(vals[k]):null)}:{})})}</div><small>Ponto N = pano/amostra N de cada item.${ic?` Cores e números: ${esc(ic.item)} (nível ${lim}).`:""}</small></div>`})():""}
   ${graf.length?`<div class="pbox"><h2>Evolução no talhão</h2>${graf.map(i=>`<div class="pbox"><b>${esc(i.item)}</b><div class="pfig">${chartSVG(ser[i.item],i.item)}</div></div>`).join("")}</div>`:""}
   ${apl.length?`<div class="pbox"><h2>Aplicações desde a última visita</h2><table><thead><tr><th>Data</th><th>Produto</th><th>Dose</th><th>Alvo</th></tr></thead><tbody>${apl.map(a=>`<tr><td>${fmt(a.data)}</td><td>${esc(a.produto||"")}</td><td>${esc(a.dose?a.dose+" "+(a.unidade||""):"")}</td><td>${esc(a.alvo||"")}</td></tr>`).join("")}</tbody></table></div>`:""}
   ${v.recomendacoes?`<div class="pbox"><h2>Recomendações</h2><div style="white-space:pre-wrap">${esc(v.recomendacoes)}</div></div>`:""}
   ${v.proxima?`<p><b>Próxima visita prevista:</b> ${fmt(v.proxima)}</p>`:""}
-  ${v.fotos?.length?`<div class="pbox"><h2>Fotos</h2><div class="pfotos">${v.fotos.map(f=>`<img src="${esc(f.url)}" alt="">`).join("")}</div></div>`:""}
+  ${v.fotos?.length?`<div class="pbox"><h2>Fotos</h2><div class="pfotos">${v.fotos.map((f,i)=>`<figure style="margin:0"><img src="${esc(f.url)}" alt=""><figcaption style="font-size:8pt">F${i+1}${f.x!=null?" · local no croqui":""}</figcaption></figure>`).join("")}</div></div>`:""}
   <p style="margin-top:14px">Responsável técnico: ____________________________ ${esc(v.tecnico||"")}</p>`+pdfRod();
 }
 function pdfDiaHTML(data,prod){
@@ -1679,16 +1686,93 @@ async function restaurarBackup(file){
   for(const c in TIPO)for(const d of bk.colecoes[c]||[]){const {id,_atualizado,...dados}=d;if(!id||loc[c].has(id)||naFila.has(TIPO[c]+"/"+id))continue;novos.push({tipo:TIPO[c],id,dados,fotos:[]});cont[TIPO[c]]++}
   for(const p of bk.pendentes||[]){const c=COL[p.tipo];if(!c||!p.id||naFila.has(p.tipo+"/"+p.id)||novos.some(n=>n.tipo===p.tipo&&n.id===p.id))continue;
     const r=loc[c].get(p.id);if(r&&(r.deleted||marcaTempo(r.dados)>=marcaTempo(p.dados)))continue;
-    novos.push({tipo:p.tipo,id:p.id,dados:p.dados,fotos:p.fotosNaoEnviadas||[]});cont[p.tipo]++}
+    novos.push({tipo:p.tipo,id:p.id,dados:p.dados,fotos:p.fotosNaoEnviadas||[],geo:p.geo||[]});cont[p.tipo]++}
   if(!novos.length){toast("Nada a restaurar: tudo deste arquivo já está neste celular ou no servidor.");return}
   const vazio=!Object.values(loc).some(m=>m.size);
   if(!confirm(`Restaurar do backup de ${fmt((bk.gerado||"").slice(0,10))}: ${cont.talhao} talhão(ões), ${cont.visita} visita(s) e ${cont.aplicacao} aplicação(ões) que não estão neste celular?${!navigator.onLine&&vazio?"\n\nVocê está sem sinal: o app não conseguiu conferir o servidor. Se possível, restaure com internet.":""}`))return;
   const agora=new Date().toISOString();let ok=0;
   for(const n of novos){const blobs=[];for(const u of n.fotos){try{blobs.push(await (await fetch(u)).blob())}catch{}}
-    if(await filaPut({qid:"q-"+uid(),tipo:n.tipo,id:n.id,dados:n.dados,blobs,enviadas:0,criado:agora}))ok++}
+    if(await filaPut({qid:"q-"+uid(),tipo:n.tipo,id:n.id,dados:n.dados,blobs,geo:n.geo||[],enviadas:0,criado:agora}))ok++}
   await loadFila();toast(`${ok} registro(s) restaurado(s).${online?" Enviando…":" Serão enviados quando houver sinal."}`);render();sync();
 }
 document.addEventListener("change",e=>{if(e.target.id==="bk-imp"){const f=e.target.files?.[0];e.target.value="";if(f)restaurarBackup(f)}});
+
+/* ===== Calculadoras na visita: produtividade (componentes de produção) e estande =====
+   Os valores ficam no item (calc) e o resumo vai para o resultado. Funciona sem sinal. */
+function calcTipo(it){if(it.pilar==="Produtividade")return /Fileiras/i.test(it.item)?"milho":"vagem";if(it.pilar==="Estande"&&/^Plantas\/m/i.test(it.item))return "estande";return null}
+const CALC={
+  vagem:{tit:"Calcular produtividade",cols:[["a","Plantas/m"],["b","Vagens/planta"],["c","Grãos/vagem"]],ext:[["esp","Espaçamento (m)"],["pms","PMS (g)"]]},
+  milho:{tit:"Calcular produtividade",cols:[["a","Espigas/m"],["b","Fileiras/espiga"],["c","Grãos/fileira"]],ext:[["esp","Espaçamento (m)"],["pms","PMS (g)"]]},
+  estande:{tit:"Calcular estande",cols:[["a","Plantas contadas"],["b","Metros de linha"]],ext:[["esp","Espaçamento (m)"],["plan","Planejado (plantas/m)"]]}
+};
+const nnum=v=>{const x=parseFloat(String(v??"").trim().replace(",","."));return isFinite(x)?x:null};
+const fN=(n,d=1)=>n.toLocaleString("pt-BR",{maximumFractionDigits:d,minimumFractionDigits:0});
+function calcConta(tipo,c){
+  const cols=CALC[tipo].cols.map(x=>x[0]);
+  const rows=(c.rows||[]).filter(r=>cols.every(f=>nnum(r[f])!=null&&(f!=="b"||tipo!=="estande"||nnum(r.b)>0)));
+  if(!rows.length)return null;
+  const esp=nnum(c.esp);
+  if(tipo==="estande"){
+    const pm=mean(rows.map(r=>nnum(r.a)/nnum(r.b)));const ha=esp?pm/esp*1e4:null;const plan=nnum(c.plan);const pct=plan?pm/plan*100:null;
+    return {n:rows.length,pm,ha,pct,txt:`${fN(pm)} plantas/m${ha?` · ${fN(ha/1000,0)} mil plantas/ha`:""}${pct!=null?` · ${fN(pct,0)}% do planejado`:""} (${rows.length} ponto${rows.length>1?"s":""})`};
+  }
+  const pms=nnum(c.pms);
+  const a=mean(rows.map(r=>nnum(r.a))),b=mean(rows.map(r=>nnum(r.b))),cc=mean(rows.map(r=>nnum(r.c)));
+  const comp=tipo==="milho"?`${fN(a)} espigas/m; ${fN(b)} fileiras; ${fN(cc)} grãos/fileira`:`${fN(a)} plantas/m; ${fN(b)} vagens/planta; ${fN(cc,2)} grãos/vagem`;
+  if(!esp||!pms)return {n:rows.length,falta:true,txt:`${comp} (${rows.length} ponto${rows.length>1?"s":""}) — informe espaçamento e PMS para a estimativa`};
+  const sc=mean(rows.map(r=>nnum(r.a)/esp*1e4*nnum(r.b)*nnum(r.c)*pms/1e6/60));
+  return {n:rows.length,sc,txt:`≈ ${fN(sc)} sc/ha (${rows.length} ponto${rows.length>1?"s":""}; ${comp}; esp. ${fN(esp,2)} m; PMS ${fN(pms,0)} g)`};
+}
+function calcPadrao(tipo,it,t){const m=/(\d+(?:[.,]\d+)?)\s*m\b/.exec(it.metodo||"");
+  return {esp:LS.get("esp:"+t.id,""),pms:LS.get("pms:"+t.id,""),plan:LS.get("plan:"+t.id,""),rows:[],metros:m?m[1]:""}}
+const calcLinha=(tipo,i,r,metros)=>`<tr data-r="${i}"><td>${i+1}</td>${CALC[tipo].cols.map(([f,l])=>`<td><input inputmode="decimal" autocomplete="off" data-cf="${f}" aria-label="${l} no ponto ${i+1}" value="${esc(r?.[f]??(f==="b"&&tipo==="estande"?metros:""))}"></td>`).join("")}</tr>`;
+function calcHTML(it,d,t){
+  const tipo=calcTipo(it);if(!tipo)return "";const C=CALC[tipo];const c=d.calc||calcPadrao(tipo,it,t);const r=calcConta(tipo,c);
+  return `<details class="calc" data-tipo="${tipo}" data-metros="${esc(c.metros||"")}" ${c.rows?.length?"open":""}><summary>${C.tit}</summary>
+   <div class="row">${C.ext.map(([f,l])=>`<label>${l}<input inputmode="decimal" autocomplete="off" data-cx="${f}" value="${esc(c[f]??"")}"></label>`).join("")}</div>
+   <table class="ctab"><thead><tr><th>Ponto</th>${C.cols.map(([,l])=>`<th>${l}</th>`).join("")}</tr></thead><tbody>${(c.rows||[]).concat([null]).map((x,i)=>calcLinha(tipo,i,x,c.metros)).join("")}</tbody></table>
+   <div class="cout small"><b>${r?esc(r.txt):"Preencha pelo menos um ponto."}</b></div>
+   <div class="small muted">${tipo==="estande"?"Plantas/m = plantas contadas ÷ metros; plantas/ha = plantas/m ÷ espaçamento × 10.000.":"Estimativa pelos componentes de produção (sem desconto de perdas): plantas/ha × "+(tipo==="milho"?"fileiras × grãos/fileira":"vagens × grãos/vagem")+" × PMS. Média dos pontos."} Ao preencher a última linha, aparece outra.</div></details>`;
+}
+document.addEventListener("input",e=>{
+  const box=e.target.closest(".calc");if(!box||!draft)return;const el=box.closest(".item");const t=T(draft.talhaoId);
+  const it=t&&itensFor(t.cultura,draft.estadio).find(x=>x.k===el.dataset.k);if(!it)return;const tipo=box.dataset.tipo;
+  const c={metros:box.dataset.metros,rows:[]};box.querySelectorAll("[data-cx]").forEach(i=>{c[i.dataset.cx]=i.value.trim();LS.set(i.dataset.cx+":"+t.id,i.value.trim())});
+  const trs=[...box.querySelectorAll("tbody tr")];
+  for(const tr of trs){const r={};tr.querySelectorAll("[data-cf]").forEach(i=>r[i.dataset.cf]=i.value.trim());if(Object.entries(r).some(([f,v])=>v&&!(tipo==="estande"&&f==="b")))c.rows.push(r)}
+  const last=trs[trs.length-1];if([...last.querySelectorAll("[data-cf]")].some(i=>i.value.trim()&&!(tipo==="estande"&&i.dataset.cf==="b")))last.insertAdjacentHTML("afterend",calcLinha(tipo,trs.length,null,c.metros));
+  const r=calcConta(tipo,c);
+  const d=draft.itens[it.k]=draft.itens[it.k]||{pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim};
+  d.calc=c.rows.length?c:null;if(r){d.resultado=r.txt;const res=el.querySelector(".i-res");if(res)res.value=r.txt}
+  box.querySelector(".cout").innerHTML=`<b>${r?esc(r.txt):"Preencha pelo menos um ponto."}</b>`;
+});
+
+/* ===== Fotos com local (GPS) e comparação com a visita anterior ===== */
+const geoDe=g=>g&&g.x!=null?{x:g.x,y:g.y,...(g.prec!=null?{prec:g.prec}:{})}:{};
+function distM(a,b){const kx=111320*Math.cos(a.y*Math.PI/180);return Math.hypot((a.x-b.x)*kx,(a.y-b.y)*110540)}
+function marcarLocalFotos(){
+  const pend=()=>(draft?.fotos||[]).filter(f=>!f.geo&&!f.semGeo);
+  const aplica=pos=>{for(const f of pend())f.geo=pos;const ph=$("#ph");if(ph)ph.innerHTML=fotosHtml()};
+  if(minhaPos&&Date.now()-minhaPos.t<120000){aplica({x:+minhaPos.lon.toFixed(6),y:+minhaPos.lat.toFixed(6),prec:minhaPos.prec});return}
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(p=>{minhaPos={lat:p.coords.latitude,lon:p.coords.longitude,prec:Math.round(p.coords.accuracy),t:Date.now()};LS.set("pos",minhaPos);distCache.clear();
+    aplica({x:+p.coords.longitude.toFixed(6),y:+p.coords.latitude.toFixed(6),prec:Math.round(p.coords.accuracy)})},
+    ()=>{for(const f of pend())f.semGeo=true},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+function vComparar(v){
+  const ant=allVisitas().filter(x=>x.talhaoId===v.talhaoId&&x.id!==v.id&&(x.data||"")<(v.data||"")&&x.fotos?.length).sort((a,b)=>(b.data||"").localeCompare(a.data||""))[0];
+  if(!ant||!v.fotos?.length)return "";
+  const usados=new Set(),pares=[];
+  v.fotos.forEach((f,i)=>{let best=-1,bd=80;if(f.x!=null)ant.fotos.forEach((g,j)=>{if(usados.has(j)||g.x==null)return;const d=distM(f,g);if(d<bd){bd=d;best=j}});
+    if(best>=0){usados.add(best);pares.push([best,i,bd])}else pares.push([null,i,null])});
+  ant.fotos.forEach((g,j)=>{if(!usados.has(j))pares.push([j,null,null])});
+  const fig=(f,rot)=>f?`<figure><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(rot)}" loading="lazy"></a><figcaption>${esc(rot)}</figcaption></figure>`:`<div class="cmp-v small muted">—</div>`;
+  return `<div class="card"><h3>Comparar com a visita de ${fmt(ant.data)}</h3>
+   <div class="small muted">Fotos tiradas a até 80 m uma da outra ficam lado a lado. Toque na foto para ampliar.</div>
+   <div class="cmp"><b class="small">${fmt(ant.data)} · ${esc(ant.estadio||"")}</b><b class="small">${fmt(v.data)} · ${esc(v.estadio||"")}</b>
+   ${pares.map(([j,i,d])=>fig(j!=null?ant.fotos[j]:null,j!=null?`F${j+1}`:"")+fig(i!=null?v.fotos[i]:null,i!=null?`F${i+1}${d!=null?` · mesmo local (a ${Math.round(d)} m)`:""}`:"")).join("")}</div></div>`;
+}
+function fotosNoCroqui(v){return (v.fotos||[]).map((f,i)=>f.x!=null?{x:f.x,y:f.y,n:i+1}:null).filter(Boolean)}
 
 /* ===== Eventos ===== */
 function bind(){
@@ -1782,10 +1866,11 @@ async function saveTalhao(e){
 async function addFotos(e){
   const files=[...e.target.files]; if(!files.length)return;
   for(const f of files){const b=await shrink(f);draft.fotos.push({blob:b,url:URL.createObjectURL(b)})}
+  if(e.target.id==="v-cam")marcarLocalFotos();else for(const f of draft.fotos)if(!f.geo)f.semGeo=true; // galeria: a foto pode ser de outro lugar
   const ph=$("#ph"); if(ph) ph.innerHTML=fotosHtml(); e.target.value="";
   toast(`${files.length===1?"Foto adicionada":files.length+" fotos adicionadas"}. Total: ${draft.fotos.length}.`);
 }
-function fotosHtml(){return (draft.fotosOld||[]).map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto já registrada ${i+1}"><button type="button" class="ph-x" data-ph-old="${i}" aria-label="Remover foto já registrada ${i+1}">×</button></span>`).join("")+draft.fotos.map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto ${i+1} da visita"><button type="button" class="ph-x" data-ph-x="${i}" aria-label="Remover foto ${i+1}">×</button></span>`).join("")}
+function fotosHtml(){return (draft.fotosOld||[]).map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto já registrada ${i+1}"><button type="button" class="ph-x" data-ph-old="${i}" aria-label="Remover foto já registrada ${i+1}">×</button></span>`).join("")+draft.fotos.map((f,i)=>`<span class="ph"><img src="${esc(f.url)}" alt="Foto ${i+1} da visita">${f.geo?`<span class="geo">📍</span>`:""}<button type="button" class="ph-x" data-ph-x="${i}" aria-label="Remover foto ${i+1}">×</button></span>`).join("")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-old]");if(!b||!draft?.fotosOld)return;
   const i=+b.dataset.phOld;if(!draft.fotosOld[i]||!confirm("Remover esta foto da visita?"))return;draft.fotosOld.splice(i,1);const ph=$("#ph");if(ph)ph.innerHTML=fotosHtml()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-x]");if(!b||!draft)return;
@@ -1795,13 +1880,13 @@ async function saveVisita(){
   const t=T(draft.talhaoId);
   const itens=itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};
     if(zeroPadrao(it,d))return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:"0",media:it.lim?0:null,situacao:"Verde",obs:d.obs||""};
-    return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||""}});
+    return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||"",...(d.calc?{calc:d.calc}:{})}});
   const ed=!!draft.editId;
   if(ed&&draft.filaQid&&syncing){toast("Aguarde terminar o envio e toque em Salvar de novo.");return}
   const id=draft.editId||"v-"+uid();const agora=new Date().toISOString();
-  const dados={talhaoId:t.id,data:draft.data,estadio:draft.estadio,tecnico:draft.tecnico,chuva:draft.chuva,itens,recomendacoes:draft.recomendacoes,proxima:draft.proxima,fotos:ed?(draft.fotosOld||[]).map(f=>({id:f.id,url:f.url})):[],pontos:draft.pontos||[],cultura:t.cultura,criado:ed&&draft.criado?draft.criado:agora,...(ed?{editado:agora}:{})};
+  const dados={talhaoId:t.id,data:draft.data,estadio:draft.estadio,tecnico:draft.tecnico,chuva:draft.chuva,itens,recomendacoes:draft.recomendacoes,proxima:draft.proxima,fotos:ed?(draft.fotosOld||[]).map(f=>({id:f.id,url:f.url,...geoDe(f)})):[],pontos:draft.pontos||[],cultura:t.cultura,criado:ed&&draft.criado?draft.criado:agora,...(ed?{editado:agora}:{})};
   $("#v-save").disabled=true;
-  const okLocal=await filaPut({qid:"q-"+uid(),tipo:"visita",id,dados,blobs:draft.fotos.map(f=>f.blob),enviadas:0,criado:agora});
+  const okLocal=await filaPut({qid:"q-"+uid(),tipo:"visita",id,dados,blobs:draft.fotos.map(f=>f.blob),geo:draft.fotos.map(f=>f.geo||null),enviadas:0,criado:agora});
   if(!okLocal){$("#v-save").disabled=false;toast("Não foi possível guardar no celular. Tire menos fotos ou libere espaço.");return}
   if(ed&&draft.filaQid)for(const qid of draft.filaQid)await filaDel(qid); // a versão antiga, ainda não enviada, sai da fila
   LS.set("tecnico",draft.tecnico);
