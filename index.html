@@ -974,7 +974,7 @@ function cardTalhao(t,extra="",dist){
   const dae=t.semeadura?days(t.semeadura,today()):null;
   const dd=dueInfo(t);
   return `<button class="card talhao" data-s="${s}" data-open="${esc(t.id)}">
-    <div class="row between"><span class="nome">${esc(t.nome)}</span><span class="pill" data-s="${s}">${s==="N/A"?"sem visita":s}</span></div>
+    <div class="row between"><span class="nome">${esc(t.nome)}</span><span class="pill" data-s="${s}">${s!=="N/A"?s:lv?"visitada":"sem visita"}</span></div>
     <div class="small muted">${esc(t.produtor)} · ${esc(t.fazenda)}${t._pend?" · <b>aguardando envio</b>":""}${dist!==undefined?` · <b>${dist==null?"sem perímetro":fmtDist(dist)}</b>`:""}</div>
     <div class="kv"><span>${esc(t.cultura)} <b>${esc(t.cultivar||"")}</b></span><span>Área <b>${esc(t.area||"—")} ha</b></span>${dae!=null?`<span>Semeada há <b>${dae} d</b></span>`:""}<span>Última visita <b>${lv?fmt(lv.data)+" · "+esc(lv.estadio):"—"}</b></span></div>
     ${urgente(dd)?`<div class="row">${duePill(dd)}</div>`:dd?`<span class="small muted">Próxima visita: ${fmt(dd.due)}${dd.calc?" (calculada pelo estádio)":""}</span>`:""}${extra}
@@ -1077,7 +1077,7 @@ function vTalhoes(){
   ${barraFiltro()}
   ${list.length>1?`<div class="filtro row"><label>Ordenar por<select id="ord-t">${Object.entries(ORDENS).map(([k,[r]])=>`<option value="${k}" ${k===ordem?"selected":""}>${r}</option>`).join("")}</select></label></div>`:""}
   ${ordem==="perto"&&list.length?barraGPS():""}
-  ${list.length?`<div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>`:""}
+  ${list.length?`<div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${list.filter(x=>!x.lv).length} sem visita</span>${list.some(x=>x.lv&&x.s==="N/A")?`<span class="pill">${list.filter(x=>x.lv&&x.s==="N/A").length} visitada(s) sem avaliação</span>`:""}</div>`:""}
   ${list.length?list.map(({t,dist})=>cardTalhao(t,"",ordem==="perto"?dist:undefined)).join(""):total?`<div class="empty"><p>Nenhum talhão com esse filtro.</p><button class="btn ghost" id="fl-x">Limpar filtro</button></div>`:`<div class="empty"><p><b>Nenhum talhão cadastrado ainda.</b></p><p>Cadastre o primeiro talhão com produtor, fazenda, cultura e data de semeadura. Depois é só abrir uma visita.</p><button class="btn" data-go="cadastro">Cadastrar talhão</button></div>`}
   ${total?cardBackup()+cardPainel():""}`;
 }

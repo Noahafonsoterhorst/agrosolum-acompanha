@@ -169,11 +169,11 @@ function vLista(){
   const cnt=s=>ts.filter(x=>x.s===s).length;
   const prods=(D.produtores||[]).join(" · ");
   return `<div class="row between"><h2>${esc(prods||"Seus talhões")}</h2><span class="small muted">${ts.length} talhão(ões)</span></div>
-  <div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${cnt("N/A")} sem visita</span></div>
+  <div class="row"><span class="pill" data-s="Vermelho">${cnt("Vermelho")} ação</span><span class="pill" data-s="Amarelo">${cnt("Amarelo")} atenção</span><span class="pill" data-s="Verde">${cnt("Verde")} ok</span><span class="pill">${ts.filter(x=>!x.lv).length} sem visita</span>${ts.some(x=>x.lv&&x.s==="N/A")?`<span class="pill">${ts.filter(x=>x.lv&&x.s==="N/A").length} visitada(s) sem avaliação</span>`:""}</div>
   ${ts.map(({t,lv,s})=>{
     const dae=t.semeadura?days(t.semeadura,today()):null;const px=proxima(t,lv);const dif=px?days(today(),px):null;
     return `<button class="card talhao" data-s="${s}" data-t="${esc(t.id)}">
-      <div class="row between"><span class="nome">${esc(t.nome)}</span><span class="pill" data-s="${s}">${ROT[s]}</span></div>
+      <div class="row between"><span class="nome">${esc(t.nome)}</span><span class="pill" data-s="${s}">${s==="N/A"&&lv?"visitada":ROT[s]}</span></div>
       <div class="small muted">${esc(t.fazenda||"")}${t.safra?" · "+esc(t.safra):""}</div>
       <div class="kv"><span>${esc(t.cultura||"")} <b>${esc(t.cultivar||"")}</b></span><span>Área <b>${esc(t.area||"—")} ha</b></span>${dae!=null&&dae>=0?`<span>Semeada há <b>${dae} d</b></span>`:""}<span>Estádio <b>${lv?esc(lv.estadio):"—"}</b></span></div>
       <div class="kv"><span>Última visita <b>${lv?fmt(lv.data):"—"}</b></span>${px?`<span>Próxima visita <b>${fmt(px)}</b></span>${dif<0?`<span class="pill late">atrasada</span>`:""}`:""}</div>
@@ -186,7 +186,7 @@ function vTalhao(t){
   const dae=t.semeadura?days(t.semeadura,today()):null;
   return `<div class="row between"><h2>${esc(t.nome)}</h2><button class="btn ghost" data-volta>Voltar</button></div>
   <div class="card talhao" data-s="${s}" style="cursor:default">
-    <div class="row between"><span class="small muted">${esc(t.produtor||"")} · ${esc(t.fazenda||"")}</span><span class="pill" data-s="${s}">${ROT[s]}</span></div>
+    <div class="row between"><span class="small muted">${esc(t.produtor||"")} · ${esc(t.fazenda||"")}</span><span class="pill" data-s="${s}">${s==="N/A"&&lv?"visitada":ROT[s]}</span></div>
     <div class="kv"><span>${esc(t.cultura||"")} <b>${esc(t.cultivar||"")}</b></span><span>Área <b>${esc(t.area||"—")} ha</b></span>${t.safra?`<span>Safra <b>${esc(t.safra)}</b></span>`:""}${t.sistema?`<span><b>${esc(t.sistema)}</b></span>`:""}</div>
     <div class="kv">${t.semeadura?`<span>Semeadura <b>${fmt(t.semeadura)}</b>${dae!=null&&dae>=0?` (${dae} d)`:""}</span>`:""}<span>Estádio <b>${lv?esc(lv.estadio):"—"}</b></span>${px?`<span>Próxima visita <b>${fmt(px)}</b></span>`:""}</div>
   </div>
@@ -201,10 +201,10 @@ function vVisita(v,aberta){
   const by={};for(const i of v.itens||[]){if(!i.resultado&&(i.situacao||"N/A")==="N/A"&&!i.obs)continue;(by[i.pilar||"Outros"]=by[i.pilar||"Outros"]||[]).push(i)}
   const itens=Object.keys(by).map(p=>`<div class="pilar">${esc(p)}</div>${by[p].map(i=>`<div class="it"><div class="d"><div class="t">${esc(i.item)}</div>
       <div class="small muted">Resultado: ${esc(i.resultado||"—")}${i.media!=null?` · média ${br(num(i.media),2)}${(String(i.resultado||"").match(/-?\d+(?:[.,]\d+)?/g)||[]).length>1?` em ${(String(i.resultado||"").match(/-?\d+(?:[.,]\d+)?/g)||[]).length} amostras`:""}`:""}${i.nivel?` · nível de ação: ${esc(i.nivel)}`:""}</div>
-      ${i.obs?`<div class="small">${esc(i.obs)}</div>`:""}</div><span class="pill" data-s="${esc(i.situacao||"N/A")}">${ROT[i.situacao]||ROT["N/A"]}</span></div>`).join("")}`).join("");
+      ${i.obs?`<div class="small">${esc(i.obs)}</div>`:""}</div><span class="pill" data-s="${esc(i.situacao||"N/A")}">${i.situacao&&i.situacao!=="N/A"?ROT[i.situacao]:"não avaliado"}</span></div>`).join("")}`).join("");
   const fotos=(v.fotos||[]).filter(f=>f&&f.url);
   return `<details class="card visita vis" data-s="${s}" ${aberta?"open":""}>
-    <summary><span><b>${fmt(v.data)}</b> · ${esc(v.estadio||"")}</span><span class="pill" data-s="${s}">${ROT[s]}</span></summary>
+    <summary><span><b>${fmt(v.data)}</b> · ${esc(v.estadio||"")}</span><span class="pill" data-s="${s}">${s==="N/A"?"sem avaliação":ROT[s]}</span></summary>
     <div class="vis-body">
       <div class="kv">${v.tecnico?`<span>Técnico <b>${esc(v.tecnico)}</b></span>`:""}${v.chuva?`<span>Chuva desde a visita anterior <b>${esc(v.chuva)} mm</b></span>`:""}${v.proxima?`<span>Próxima visita <b>${fmt(v.proxima)}</b></span>`:""}</div>
       ${itens||`<div class="small muted">Sem itens avaliados.</div>`}
