@@ -35,7 +35,7 @@ async function mock(route) {
     const prods = body.p_produtor ? [norm(body.p_produtor)] : clientes.filter(c => c.email === eu.email).map(c => norm(c.produtor));
     const ts = banco.filter(r => r.colecao === "talhoes" && !r.deleted && prods.includes(norm(r.dados.produtor)));
     const ids = ts.map(r => r.id); const de = c => banco.filter(r => r.colecao === c && !r.deleted && ids.includes(r.dados.talhaoId)).map(r => ({ ...r.dados, id: r.id }));
-    return ok({ gerado: new Date().toISOString(), produtores: [...new Set(ts.map(r => r.dados.produtor))], talhoes: ts.map(r => { const d = { ...r.dados, id: r.id }; delete d.perimetro; return d }), visitas: de("visitas"), aplicacoes: de("aplicacoes") });
+    return ok({ gerado: new Date().toISOString(), produtores: [...new Set(ts.map(r => r.dados.produtor))], talhoes: ts.map(r => ({ ...r.dados, id: r.id })), visitas: de("visitas"), aplicacoes: de("aplicacoes") });
   }
   return route.fulfill({ status: 404, headers: h, body: "{}" });
 }
