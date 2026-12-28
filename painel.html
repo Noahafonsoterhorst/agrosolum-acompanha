@@ -61,7 +61,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .grid1{display:flex;flex-direction:column;gap:10px}
 .banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem}
 .info{background:var(--ok-bg);color:var(--ok);border-radius:8px;padding:10px 12px;font-size:.88rem}
-.mapa svg{width:100%;height:auto;display:block;border-radius:8px}
+.mapa svg{width:100%;height:auto;max-height:62vh;display:block;border-radius:8px}
 .mapa g[data-t]{cursor:pointer}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font:inherit;font-size:.85rem;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
@@ -185,11 +185,15 @@ function mapaHTML(sel){
   const pr=proj(doFaz.flatMap(t=>perimDe(t).rings));
   const fill={Verde:"var(--ok)",Amarelo:"var(--warn)",Vermelho:"var(--bad)","N/A":"var(--na)"};
   const pt=p=>pr.to(p).map(v=>v.toFixed(1)).join(",");
-  let venc=0;
+  let venc=0;const k=pr.W/Math.max(260,Math.min(($("#app")?.clientWidth||600)-30,900)); /* unidades do desenho por pixel na tela */
   const g=doFaz.map(t=>{const per=perimDe(t);const lv=ultima(t.id)[0];const s=lv?worst(lv.itens):"N/A";const px=proxima(t,lv);const atr=px&&days(today(),px)<0;if(atr)venc++;const eu=t.id===sel;
     const pol=per.rings.map(r=>`<polygon points="${r.map(pt).join(" ")}" fill="${fill[s]}" fill-opacity="${eu?.8:sel?.25:.5}" stroke="${atr?"var(--bad)":eu?"var(--fg)":"var(--accent)"}" stroke-width="${eu?3:atr?2.5:1.5}" ${atr?'stroke-dasharray="6 4"':""}/>`).join("");
-    const [cx,cy]=pr.to(centro(per));
-    return `<g data-t="${esc(t.id)}"><title>${esc(t.nome)}: ${s==="N/A"?(lv?"visitada":"sem visita"):ROT[s]}</title>${pol}<text x="${cx.toFixed(1)}" y="${(cy+6).toFixed(1)}" text-anchor="middle" font-size="26" font-weight="700" fill="var(--fg)" paint-order="stroke" stroke="var(--surface)" stroke-width="5">${esc(t.nome)}</text></g>`}).join("");
+    let [cx,cy]=pr.to(centro(per));
+    /* nome de 11 a 17 px na tela, cabendo no talhão, e sempre dentro do mapa */
+    const xs=per.rings[0].map(q=>pr.to(q)[0]);const larg=Math.max(...xs)-Math.min(...xs);const nome=String(t.nome||"");
+    const fs=k*Math.max(11,Math.min(17,larg/k*1.15/(Math.max(nome.length,3)*.6)));const meia=nome.length*fs*.31+4;
+    cx=Math.min(Math.max(cx,meia),pr.W-meia);cy=Math.min(Math.max(cy,fs),pr.H-6);
+    return `<g data-t="${esc(t.id)}"><title>${esc(t.nome)}: ${s==="N/A"?(lv?"visitada":"sem visita"):ROT[s]}</title>${pol}<text x="${cx.toFixed(1)}" y="${(cy+fs*.35).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="700" fill="var(--fg)" paint-order="stroke" stroke="var(--surface)" stroke-width="${(fs/5).toFixed(1)}">${esc(nome)}</text></g>`}).join("");
   const sem=(D.talhoes||[]).filter(t=>(t.fazenda||"Sem fazenda")===FAZ&&!perimDe(t));
   return `<div class="card mapa">
     <div class="row between"><b>Mapa da fazenda ${esc(FAZ)}</b><span class="small muted">N ↑</span></div>
