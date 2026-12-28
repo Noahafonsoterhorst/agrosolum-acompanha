@@ -139,7 +139,8 @@ async function carregar(){
     D=r.data;try{localStorage.setItem(chave(),JSON.stringify({em:new Date().toISOString(),d:D}))}catch{}
     return true}
   catch(e){console.warn(e);
-    if(/permiss|42501/i.test((e?.message||"")+(e?.code||""))){$("#app").innerHTML=`<div class="banner">Esta conta não tem permissão para a prévia.</div>`;return false}
+    if(/sem login/i.test(e?.message||"")){await SB.auth.signOut().catch(()=>{});USER=null;telaLogin("Sua sessão expirou. Entre de novo.");return false}
+    if(/permiss|42501/i.test((e?.message||"")+(e?.code||""))){$("#app").innerHTML=`<div class="banner">A conta <b>${esc(USER?.email||"")}</b> não tem permissão para a prévia. Saia e entre com o seu e-mail de agrônomo da AgroSolum.</div><button class="btn" data-sair>Sair e entrar com outra conta</button>`;return false}
     return null}
 }
 function doCache(){try{const c=JSON.parse(localStorage.getItem(chave())||"null");if(c){D=c.d;return c.em}}catch{}return null}
@@ -147,7 +148,7 @@ function doCache(){try{const c=JSON.parse(localStorage.getItem(chave())||"null")
 async function iniciar(user){
   if(USER)return;USER=user;
   $("#quem").textContent=VER?"Prévia":user.email;
-  $("#sair").hidden=!!VER;
+  $("#sair").hidden=false;
   const em=doCache();if(D)render(em,!navigator.onLine);
   const ok=await carregar();
   if(ok)render(new Date().toISOString(),false);
@@ -277,7 +278,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$(".zoom")?.remove()});
 window.addEventListener("hashchange",()=>{if(D)render(JSON.parse(localStorage.getItem(chave())||"{}").em,!navigator.onLine)});
-$("#sair").onclick=async()=>{await SB.auth.signOut().catch(()=>{});try{Object.keys(localStorage).filter(k=>k.startsWith("acomp-painel:")).forEach(k=>localStorage.removeItem(k))}catch{}location.href=location.pathname};
+document.addEventListener("click",e=>{if(e.target.closest("[data-sair]"))$("#sair").click()});
+$("#sair").onclick=async()=>{await SB.auth.signOut().catch(()=>{});try{Object.keys(localStorage).filter(k=>k.startsWith("acomp-painel:")).forEach(k=>localStorage.removeItem(k))}catch{}location.href=location.pathname+location.search};
 
 SB.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"&&s?.user&&!USER)iniciar(s.user)});
 (function(){const s=sessaoGuardada();if(s)iniciar(s.user);else telaLogin(VER?"Entre com a sua conta da AgroSolum para ver a prévia.":"")})();
