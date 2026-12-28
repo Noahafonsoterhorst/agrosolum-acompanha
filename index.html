@@ -82,7 +82,13 @@ textarea{min-height:72px;resize:vertical}
 .seg button[aria-pressed="true"][data-s="N/A"]{background:var(--na-bg);border-color:var(--na);color:var(--fg)}
 .mean{font-family:var(--mono);font-size:.82rem;color:var(--accent)}
 .panos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.panos .pano{width:72px;display:flex;flex-direction:column;gap:3px}.panos label{margin:0;font-size:.75rem}.panos input{text-align:center;padding:8px 4px}
-.pin{all:unset;cursor:pointer;text-align:center;font-size:.72rem;padding:3px 0;border-radius:6px;border:1px dashed var(--line);color:var(--muted)}.pin[aria-pressed="true"]{border-style:solid;border-color:var(--accent);color:var(--accent);font-weight:600}
+#pano-box{scroll-margin-top:150px}.pn,.dz{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.pl{display:flex;align-items:center;gap:8px}.pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;align-items:flex-start}.pm .pill{font-size:.72rem}
+.pb{all:unset;cursor:pointer;box-sizing:border-box;flex:0 0 48px;height:48px;text-align:center;font-size:1.6rem;line-height:46px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;user-select:none;touch-action:manipulation}.pb:focus-visible{outline:2px solid var(--straw)}
+.pl .pv{flex:0 0 56px;width:56px;height:48px;text-align:center;font-size:1.3rem;font-weight:700;padding:0 2px}
+.dl{display:flex;gap:10px;align-items:flex-start}.dimg{all:unset;cursor:pointer;flex:0 0 72px}.dimg img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.dz .seg button{padding:13px 4px;font-size:.9rem}.mais summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}.mais .row{margin-top:8px}
+.pin{all:unset;cursor:pointer;text-align:center;font-size:.72rem;padding:3px 0;border-radius:6px;border:1px dashed var(--line);color:var(--muted)}.pin.gps{padding:12px 14px;font-size:.9rem;border-radius:10px}.pin[aria-pressed="true"]{border-style:solid;border-color:var(--accent);color:var(--accent);font-weight:600}
 .atalhos{display:flex;gap:6px;flex-wrap:wrap}.atalhos .btn{padding:6px 10px;font-size:.88rem}
 .mapa svg [data-mt]{cursor:pointer}
 .lote{display:flex;flex-direction:column;gap:6px}.lote .lr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:6px 8px;background:var(--sunk);border-radius:8px}.lote .lr input{padding:7px 6px;font-size:.88rem}.lote .lr.mud{outline:2px solid var(--straw)}
@@ -321,7 +327,7 @@ const FICHAS={
   id:"Lesão escura e deprimida no colo da plântula, que estrangula e tomba.",
   onde:"Plântulas logo após a emergência, em reboleiras e em áreas encharcadas ou compactadas.",
   conf:"Lagarta-elasmo também tomba a planta, mas deixa galeria no colo."},
- lagartas:{n:"Lagartas desfolhadoras",c:"Anticarsia gemmatalis, Chrysodeixis includens, Spodoptera spp.",tipo:"Praga",k:["lagartas grandes","lagartas por pano","desfolha (%)","vaquinhas e lagartas"],
+ lagartas:{n:"Lagartas desfolhadoras",c:"Anticarsia gemmatalis, Chrysodeixis includens, Spodoptera spp.",tipo:"Praga",k:["lagartas grandes","lagartas pequenas","lagartas por pano","desfolha (%)","vaquinhas e lagartas"],
   id:"Lagarta-da-soja: verde ou escura, com listras claras, ágil, 4 pares de falsas pernas. Falsa-medideira: verde-clara, anda \"medindo palmo\", 2 pares de falsas pernas no abdome.",
   onde:"Folhas do terço médio e superior. A falsa-medideira fica no baixeiro e come a folha deixando as nervuras.",
   conf:"Conte como \"grande\" a lagarta com mais de 1,5 cm. Desfolha por vaquinha deixa furos pequenos e arredondados."},
@@ -329,7 +335,7 @@ const FICHAS={
   id:"Lagarta pequena (até 10 mm), amarelo-esverdeada, cabeça escura.",
   onde:"Ponteiros e axilas: une folíolos novos com teia e broqueia a haste, que fica com o ponteiro seco.",
   conf:"Ponteiro seco também pode ser dano de percevejo-barriga-verde ou herbicida."},
- ferrugem:{n:"Ferrugem-asiática",c:"Phakopsora pachyrhizi",tipo:"Doença",k:["ferrugem no terco","ferrugem (terco","ferrugem, mancha-alvo","ferrugem, mancha-alvo, mofo"],cult:"Soja",
+ ferrugem:{n:"Ferrugem-asiática",c:"Phakopsora pachyrhizi",tipo:"Doença",k:["ferrugem-asiatica","ferrugem no terco","ferrugem (terco","ferrugem, mancha-alvo","ferrugem, mancha-alvo, mofo"],cult:"Soja",
   id:"Pontos pequenos castanhos a castanho-avermelhados na face de cima. Na face de baixo, com lupa de 20x, aparecem saliências (urédias) que liberam um pó claro.",
   onde:"Começa nas folhas do terço inferior. Olhe a face de baixo contra a luz.",
   conf:"Mancha-parda (septoriose) tem halo amarelo e não forma urédias. Pústula bacteriana é um ponto elevado sem pó."},
@@ -361,6 +367,14 @@ const FICHAS={
   id:"Helicoverpa: coloração variável (verde a marrom), com listras laterais claras e pelos curtos; apoia a cabeça para cima quando incomodada.",
   onde:"Dentro das vagens e flores (soja e feijão) ou na ponta da espiga (milho).",
   conf:"Spodoptera tem um Y invertido claro na cabeça."},
+ manchaparda:{n:"Mancha-parda",c:"Septoria glycines",tipo:"Doença",k:["mancha-parda"],cult:"Soja",
+  id:"Pontos e manchas castanhas pequenas, de contorno irregular, com halo amarelo. A folha amarela e cai de baixo para cima.",
+  onde:"Folhas do terço inferior, no começo do ciclo e de novo no enchimento de grãos.",
+  conf:"Ferrugem não tem halo amarelo tão marcado e forma urédias na face de baixo; confira com lupa."},
+ crestamento:{n:"Crestamento de Cercospora",c:"Cercospora kikuchii",tipo:"Doença",k:["crestamento"],cult:"Soja",
+  id:"Folhas do topo com pontuações castanho-avermelhadas que se juntam e dão aspecto arroxeado ou bronzeado. Na semente, mancha púrpura.",
+  onde:"Folhas do terço superior, expostas ao sol, no enchimento de grãos.",
+  conf:"Queima por sol ou fitotoxidez aparece de uma vez; o crestamento avança com o ciclo."},
  mofobranco:{n:"Mofo-branco",c:"Sclerotinia sclerotiorum",tipo:"Doença",k:["mofo-branco"],
   id:"Lesões encharcadas cobertas por um micélio branco como algodão. Depois aparecem escleródios pretos, duros, do tamanho de grãos de arroz.",
   onde:"Hastes e vagens a partir do florescimento, em lavouras fechadas e úmidas, sob pivô ou em altitude.",
@@ -449,6 +463,46 @@ const zeroPadrao=(it,d)=>(it.pilar==="Pragas"||it.pilar==="Doenças")&&!parseNum
 const ehPano=it=>!!it.lim&&/pano/i.test(it.metodo||"");
 const br2=n=>n.toFixed(2).replace(".",",");
 const fmtN=n=>String(n).replace(".",",");
+/* ===== Soja: pano único e doenças separadas =====
+   O pano conta todas as pragas de uma vez; cada doença tem a sua linha (Não vi / Pouco / Muito).
+   Substitui, na soja, os itens de pano e de doença do protocolo P. P continua valendo para as visitas antigas (draft.legado).
+   Níveis: MIP-Soja da Embrapa (folder 2023): 20 lagartas grandes/m do vegetativo à formação de vagens; percevejos de R3 a R6. */
+const SEM_NIVEL="não definido";
+const FASES_PANO=["V4–V6","Vn–R1","R1–R2","R3–R4","R5–R6"];
+const DOENCAS_FASE={"VE–VC":["Tombamento"],"V4–V6":["Ferrugem-asiática"],"Vn–R1":["Ferrugem-asiática","Mancha-alvo","Antracnose","Oídio"],"R1–R2":["Ferrugem-asiática"],
+ "R3–R4":["Ferrugem-asiática","Mancha-alvo","Mofo-branco"],"R5–R6":["Ferrugem-asiática","Mancha-parda","Crestamento de Cercospora"]};
+const DOENCAS_SOJA=["Ferrugem-asiática","Mancha-alvo","Antracnose","Oídio","Mofo-branco","Mancha-parda","Crestamento de Cercospora","Tombamento"];
+const TRIPES_FOLHA="Tripes na folha (por folíolo)";
+const itPano=(item,nivel,lim,extra)=>({k:"p:"+item,pilar:"Pragas",item,metodo:"Pano-de-batida",nivel,lim:lim||null,pano:true,...(extra?{extra:true}:{})});
+const itDoenca=(item,extra)=>({k:"d:"+item,pilar:"Doenças",item,metodo:"Vistoria",nivel:item==="Ferrugem-asiática"?"Qualquer presença = alerta":"Avaliação visual",lim:null,doenca:true,...(extra?{extra:true}:{})});
+const itFolha=()=>({k:"f:tripes",pilar:"Pragas",item:TRIPES_FOLHA,metodo:"Lupa, face de baixo; um número por folíolo",nivel:SEM_NIVEL,lim:null,conta:true,extra:true});
+function pragasPano(estadio){
+  if(!FASES_PANO.includes(estadio))return [];
+  const rep=/^R[35]/.test(estadio);
+  const lag=itPano("Lagartas grandes/m","20 lagartas grandes/m",20),per=itPano("Percevejos/m",rep?"2/m grão; 1/m semente":"vale só de R3 a R6",rep?2:null);
+  return [...(rep?[per,lag]:[lag,per]),itPano("Lagartas pequenas/m",SEM_NIVEL),itPano("Tripes/m",SEM_NIVEL)];
+}
+const DICA_PANO={"Lagartas grandes/m":"mais de 1,5 cm","Lagartas pequenas/m":"até 1,5 cm","Percevejos/m":"adultos e ninfas acima de 0,5 cm","Tripes/m":"1 a 2 mm; confira também na folha"};
+const nomePano=n=>n.replace(/\/m$/,"");
+/* nome único da série: o item antigo de percevejos (R3–R4) continua no mesmo gráfico */
+const serieNome=n=>/^Percevejos\/m/.test(n)?"Percevejos/m":n;
+const temNovo=(cultura,estadio)=>cultura==="Soja"&&(FASES_PANO.includes(estadio)||!!DOENCAS_FASE[estadio]);
+/* leva as contagens dos panos (draft.panos) para draft.itens; todo pano contado vale 0 onde nada foi marcado, e o pano N é o ponto N */
+function syncPanos(){
+  const t=T(draft.talhaoId),pn=draft.panos;if(!t||!pn)return;
+  for(const it of itensFor(t.cultura,draft.estadio).filter(x=>x.pano)){
+    const o=draft.itens[it.k]=draft.itens[it.k]||{pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,obs:""};
+    if(pn.na){Object.assign(o,{resultado:"",media:null,situacao:"N/A",manual:true});continue}
+    const a=Array.from({length:pn.n},(_,i)=>pn.v[it.item]?.[i]||0);const m=mean(a);
+    Object.assign(o,{resultado:a.map(fmtN).join("; "),media:m,manual:false,situacao:m==null?"N/A":it.lim?suggest(m,it.lim):m===0?"Verde":"N/A"});
+  }
+}
+function panosDe(itens){
+  const l=(itens||[]).filter(i=>i.pano||["Lagartas grandes/m","Percevejos/m"].includes(serieNome(i.item)));if(!l.length)return null;
+  const v={};let n=0;for(const i of l){const a=parseNums(i.resultado);v[serieNome(i.item)]=a;n=Math.max(n,a.length)}
+  return {n,cur:Math.max(0,n-1),na:n===0,v};
+}
+function extrasDe(itens){return (itens||[]).filter(i=>i.extra).map(i=>i.pano?{t:"p",n:i.item}:i.doenca?{t:"d",n:i.item}:{t:"f"})}
 /* média e número de amostras para os relatórios */
 function medTxt(i){if(i.media==null)return "";const n=parseNums(i.resultado).length;return ` (média ${br2(i.media)}${n>1?` em ${n} amostras`:""})`}
 const panoBox=(i,v)=>{const ok=!!draft?.pontos?.[i];return `<div class="pano"><label>Pano ${i+1}<input class="i-pano" inputmode="decimal" autocomplete="off" value="${esc(v)}"></label><button type="button" class="pin" data-pin="${i}" aria-pressed="${ok}" aria-label="Marcar no GPS o local do pano ${i+1}">${ok?"✓ GPS":"📍 GPS"}</button></div>`};
@@ -810,11 +864,12 @@ async function delApl(id){
 }
 
 /* ===== Gráfico de evolução ===== */
-function limDe(cultura,estadio,item){const e=P[cultura]?.estadios[estadio]||[];const r=e.find(x=>x[1]===item);return r?.[4]||null}
+function limDe(cultura,estadio,item){const e=P[cultura]?.estadios[estadio]||[];const r=e.find(x=>x[1]===item);return r?.[4]||(cultura==="Soja"&&pragasPano(estadio).find(x=>x.item===item)?.lim)||null}
 function series(t){
   const vs=allVisitas().filter(v=>v.talhaoId===t.id).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
   const m={};
-  for(const v of vs)for(const i of v.itens||[])if(i.media!=null){(m[i.item]=m[i.item]||[]).push({data:v.data,y:i.media,s:i.situacao,lim:limDe(t.cultura,v.estadio,i.item),est:v.estadio})}
+  for(const v of vs)for(const i of v.itens||[])if(i.media!=null){const n=serieNome(i.item);(m[n]=m[n]||[]).push({data:v.data,y:i.media,s:i.situacao,lim:limDe(t.cultura,v.estadio,i.item),est:v.estadio})}
+  for(const n in m)if(m[n].every(p=>!p.y&&!p.lim))delete m[n]; // sem nível e nunca encontrada: não vira gráfico
   return m;
 }
 function chartSVG(pts,nome){
@@ -1330,7 +1385,13 @@ function startDraft(tid){
 }
 function draftFromVisit(v,tid){
   const t=T(tid);startDraft(tid);draft.estadio=v.estadio;draft.chuva=v.chuva||"";draft.recomendacoes=v.recomendacoes||"";draft.proxima=v.proxima||"";draft.copiadaDe=v.id;
-  for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o&&(o.resultado||o.situacao!=="N/A"))draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,manual:true}}
+  if(temNovo(t.cultura,v.estadio)){
+    draft.panos=panosDe(v.itens);draft.extras=extrasDe(v.itens);
+    const ant=(v.itens||[]).filter(i=>i.pilar==="Doenças"&&!i.doenca),txt=ant.filter(i=>i.situacao!=="N/A"&&i.resultado&&i.resultado!=="0"||i.obs);
+    if(txt.length)draft.avisoDoenca=txt.map(i=>`${i.item}: ${[i.resultado,i.situacao,i.obs].filter(Boolean).join(" · ")}`).join(" | ");
+  }
+  for(const it of itensFor(t.cultura,v.estadio)){if(it.pano)continue;const o=(v.itens||[]).find(x=>x.item===it.item);if(o&&(o.resultado||o.situacao!=="N/A"))draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,manual:true}}
+  syncPanos();
 }
 /* Editar visita: abre o rascunho com os dados da visita; ao salvar, grava com o MESMO id (substitui).
    Visita ainda na fila: a entrada antiga sai da fila e as fotos não enviadas passam para o rascunho. */
@@ -1338,7 +1399,11 @@ function draftEditar(v){
   const t=T(v.talhaoId);if(!t)return false;
   startDraft(v.talhaoId);
   Object.assign(draft,{editId:v.id,criado:v.criado,data:v.data||today(),estadio:v.estadio||"",tecnico:v.tecnico||draft.tecnico,chuva:v.chuva||"",recomendacoes:v.recomendacoes||"",proxima:v.proxima||"",pontos:(v.pontos||[]).slice(),fotosOld:[]});
+  // visita feita antes do pano único: abre no formulário antigo, para não perder o que foi anotado
+  draft.legado=temNovo(t.cultura,v.estadio)&&!(v.itens||[]).some(i=>i.pano||i.doenca);
+  if(!draft.legado&&temNovo(t.cultura,v.estadio)){draft.panos=panosDe(v.itens);draft.extras=extrasDe(v.itens)}
   for(const it of itensFor(t.cultura,v.estadio)){const o=(v.itens||[]).find(x=>x.item===it.item);if(o)draft.itens[it.k]={pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim,resultado:o.resultado,media:o.media,situacao:o.situacao,obs:o.obs,calc:o.calc||null,manual:o.situacao==="N/A"&&!o.resultado}} // manual:false: ao mudar a contagem, a cor é sugerida de novo; N/A gravado continua N/A (não vira 0)
+  if(draft.panos){const obs={};for(const i of v.itens||[])if(i.pano)obs["p:"+i.item]=i.obs||"";syncPanos();for(const k in obs)if(draft.itens[k])draft.itens[k].obs=obs[k]}
   const q=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).pop();
   if(q){draft.filaQid=fila.filter(x=>x.tipo==="visita"&&x.id===v.id).map(x=>x.qid);draft.fotosOld=(q.dados.fotos||[]).slice();
     draft.fotos=(q.blobs||[]).map((b,i)=>({blob:b,url:URL.createObjectURL(b),geo:q.geo?.[i]?.x!=null?q.geo[i]:null,quando:q.geo?.[i]?.quando||null,carimbada:true})).slice(q.enviadas||0)}
@@ -1347,6 +1412,11 @@ function draftEditar(v){
 }
 function itensFor(cultura,estadio){
   const base=(P[cultura]?.estadios[estadio]||[]).map((x,i)=>({k:estadio+"#"+i,pilar:x[0],item:x[1],metodo:x[2],nivel:x[3],lim:x[4]||null}));
+  if(temNovo(cultura,estadio)&&!draft?.legado){
+    const ex=draft?.extras||[];const pragas=pragasPano(estadio),doencas=(DOENCAS_FASE[estadio]||[]).map(n=>itDoenca(n));
+    for(const e of ex){if(e.t==="p"&&pragas.length&&!pragas.some(x=>x.item===e.n))pragas.push(itPano(e.n,SEM_NIVEL,null,true));if(e.t==="d"&&!doencas.some(x=>x.item===e.n))doencas.push(itDoenca(e.n,true))}
+    return [...pragas,...(ex.some(e=>e.t==="f")?[itFolha()]:[]),...doencas,...base.filter(x=>!ehPano(x)&&x.pilar!=="Doenças"),...SEMPRE.map((x,i)=>({k:"sempre#"+i,pilar:x[0],item:x[1],metodo:x[2],nivel:x[3],lim:null}))];
+  }
   return base.concat(SEMPRE.map((x,i)=>({k:"sempre#"+i,pilar:x[0],item:x[1],metodo:x[2],nivel:x[3],lim:null})));
 }
 function vVisita(){
@@ -1371,16 +1441,17 @@ function vVisita(){
     <div class="stages" role="group" aria-label="Estádio">${est.map(e=>`<button type="button" data-est="${esc(e)}" aria-pressed="${draft.estadio===e}">${esc(e)}</button>`).join("")}</div>
   </div>
   ${draft.estadio?`<div class="card"><h3>Pontos de amostragem</h3><div id="pontos-box">${vPontosVisita(t)}</div></div>
+  ${vPanoUnico(t)}${vDoencas(t)}
   <div class="card" id="itens">
-    <div class="row between"><h3>O que verificar em ${esc(draft.estadio)}</h3><span class="small muted">Digite os valores de cada ponto separados por espaço: o app calcula a média. Pragas e doenças sem valor contam como 0 (Verde); para não avaliar, toque em N/A.</span></div>
-    ${itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};const m=mean(parseNums(d.resultado));return `<div class="item" data-k="${esc(it.k)}">
+    <div class="row between"><h3>${temNovo(t.cultura,draft.estadio)&&!draft.legado?"Outros itens em":"O que verificar em"} ${esc(draft.estadio)}</h3><span class="small muted">Digite os valores de cada ponto separados por espaço: o app calcula a média. Pragas e doenças sem valor contam como 0 (Verde); para não avaliar, toque em N/A.</span></div>
+    ${itensFor(t.cultura,draft.estadio).filter(it=>!it.pano&&!it.doenca).map(it=>{const d=draft.itens[it.k]||{};const m=mean(parseNums(d.resultado));return `<div class="item" data-k="${esc(it.k)}">
       <span class="tag">${esc(it.pilar)}</span><span class="t">${esc(it.item)}</span>
       <div class="ref"><b>Como:</b> ${esc(it.metodo)} · <b>Nível:</b> ${esc(it.nivel)}</div>
       ${fichasDo(it.item,t.cultura).map(vFicha).join("")}${calcHTML(it,d,t)}
       ${ehPano(it)?`<div class="small"><b>Contagem por pano</b> <span class="muted">(um campo por pano; ao preencher o último, aparece outro)</span></div>
       <div class="panos">${parseNums(d.resultado).map(fmtN).concat([""]).map((v,i)=>panoBox(i,v)).join("")}</div>`
-      :`<label>Resultado<input class="i-res" id="res-${esc(it.k)}" value="${esc(d.resultado)}" placeholder="${it.lim?"ex.: 1 0,5 2 1,5":"observação"}"></label>`}
-      <span class="mean" ${it.lim&&m!=null?"":"hidden"}>${ehPano(it)?`<span class="mn">${parseNums(d.resultado).length}</span> pano(s) · `:""}Média: <span class="mv">${m!=null?br2(m):""}</span> · nível ${it.lim}</span>
+      :`<label>Resultado<input class="i-res" id="res-${esc(it.k)}" value="${esc(d.resultado)}" placeholder="${it.lim||it.conta?"ex.: 1 0,5 2 1,5":"observação"}"></label>`}
+      <span class="mean" ${(it.lim||it.conta)&&m!=null?"":"hidden"}>${ehPano(it)?`<span class="mn">${parseNums(d.resultado).length}</span> pano(s) · `:""}Média: <span class="mv">${m!=null?br2(m):""}</span>${it.lim?` · nível ${it.lim}`:""}</span>
       <div class="seg" role="group" aria-label="Situação">${SIT.map(s=>`<button type="button" data-s="${s}" aria-pressed="${d.situacao===s}">${s}</button>`).join("")}</div>
       <input class="i-obs" id="obs-${esc(it.k)}" value="${esc(d.obs)}" placeholder="Observação (opcional)">
     </div>`}).join("")}
@@ -1395,9 +1466,79 @@ function vVisita(){
     <div class="row"><button class="btn" id="v-save">${draft.editId?"Salvar alterações":"Salvar visita"}</button>${draft.editId?`<button class="btn ghost" id="v-cancel-ed">Cancelar edição</button>`:`<button class="btn ghost" id="v-cancel" data-go="talhoes">Descartar</button>`}</div>
   </div>`:`<div class="empty">Escolha o estádio médio da lavoura para abrir o checklist daquela fase.</div>`}`;
 }
-function vFicha(f){
+/* ===== Tela: pano único e doenças (soja) ===== */
+const itensDraft=()=>{const t=T(draft.talhaoId);return t?itensFor(t.cultura,draft.estadio):[]};
+const panosD=()=>draft.panos=draft.panos||{n:0,cur:0,na:false,v:{}};
+function panoMedTxt(it){const pn=panosD(),o=draft.itens[it.k];if(pn.na||!pn.n||!o)return "";return `<span class="pill" data-s="${it.lim?o.situacao:"N/A"}">média ${br2(o.media)}</span>`}
+function vPanoUnico(t){
+  const l=itensFor(t.cultura,draft.estadio).filter(x=>x.pano);if(!l.length)return "";
+  return `<div class="card" id="pano-box">${panoCorpo()}</div>`;
+}
+function panoCorpo(){
+  const pn=panosD(),l=itensDraft().filter(x=>x.pano),i=pn.cur;const tot=Math.max(pn.n,pn.cur+1);
+  if(pn.na)return `<div class="row between"><h3>Pano-de-batida</h3><button type="button" class="btn ghost" data-pn="fiz">Fazer o pano</button></div><div class="small muted">Marcado como não feito: as pragas do pano ficam sem avaliação (N/A).</div>`;
+  const ok=!!draft.pontos?.[i];
+  return `<div class="row between"><h3>Pano-de-batida</h3><span class="small muted" id="pn-n">${panoStatus()}</span></div>
+   <div class="stages" role="group" aria-label="Panos">${Array.from({length:tot},(_,k)=>`<button type="button" data-pn-ir="${k}" aria-pressed="${k===i}">Pano ${k+1}</button>`).join("")}</div>
+   ${l.map(it=>{const f=it.item==="Lagartas pequenas/m"?null:fichasDo(it.item,"Soja")[0];const n=nomePano(it.item);return `<div class="pn" data-pk="${esc(it.item)}">
+     <div class="pl"><span class="pt"><b>${esc(n)}</b>${DICA_PANO[it.item]?`<span class="small muted">${esc(DICA_PANO[it.item])}</span>`:""}<span class="pm">${panoMedTxt(it)}</span></span>
+      <button type="button" class="pb" data-pn-d="-1" aria-label="Menos ${esc(n)}">−</button><input class="pv" inputmode="numeric" autocomplete="off" aria-label="${esc(n)} no pano ${i+1}" value="${pn.v[it.item]?.[i]?fmtN(pn.v[it.item][i]):0}"><button type="button" class="pb" data-pn-d="1" aria-label="Mais ${esc(n)}">+</button></div>
+     ${f?vFicha(f,"Como identificar"):""}</div>`}).join("")}
+   <div class="row"><button type="button" class="pin gps" data-pin="${i}" aria-pressed="${ok}" aria-label="Marcar no GPS o local do pano ${i+1}">${ok?"✓ GPS":"📍 GPS"}</button><button type="button" class="btn" data-pn="prox" style="flex:1">${i<tot-1?`Ir para o pano ${i+2}`:`Pronto, próximo pano`}</button></div>
+   <div class="small muted">Só toque no que aparecer: o resto do pano conta como 0.</div>
+   <details class="mais"><summary>Outra praga e mais opções</summary>
+    <div class="row"><input id="pn-novo" list="pn-lista" maxlength="40" placeholder="Ex.: Vaquinhas" aria-label="Nome da outra praga" style="flex:1"><datalist id="pn-lista"><option>Vaquinhas</option><option>Tamanduá-da-soja</option><option>Mosca-branca</option></datalist><button type="button" class="btn ghost" data-pn="add">Adicionar</button></div>
+    <div class="row">${(draft.extras||[]).some(e=>e.t==="f")?"":`<button type="button" class="btn ghost" data-pn="folha">Contar tripes na folha</button>`}${i<pn.n?`<button type="button" class="btn ghost" data-pn="del">Apagar o pano ${i+1}</button>`:""}<button type="button" class="btn ghost" data-pn="nao">Não fiz o pano</button></div></details>`;
+}
+function panoStatus(){const pn=panosD();return pn.n?`${pn.n} pano(s) contado(s)`:"nenhum pano contado"}
+function panoConta(){const pn=panosD();if(pn.cur>=pn.n)pn.n=pn.cur+1;pn.na=false}
+function panoPinta(){syncPanos();const b=$("#pano-box");if(!b)return;const l=itensDraft();b.querySelectorAll(".pn").forEach(el=>{const it=l.find(x=>x.pano&&x.item===el.dataset.pk);if(it)el.querySelector(".pm").innerHTML=panoMedTxt(it)});const n=$("#pn-n");if(n)n.textContent=panoStatus();updGeral()}
+function panoRedesenha(){syncPanos();const b=$("#pano-box");if(b){b.innerHTML=panoCorpo();b.querySelectorAll("[data-ref]").forEach(inp=>inp.onchange=()=>uploadRef(inp))}updGeral()}
+function panoPoe(el,val){const pn=panosD(),k=el.dataset.pk;panoConta();(pn.v[k]=pn.v[k]||[])[pn.cur]=Math.max(0,val||0);panoPinta()}
+document.addEventListener("input",e=>{if(!draft||!e.target.matches(".pn .pv"))return;panoPoe(e.target.closest(".pn"),parseNums(e.target.value)[0])});
+document.addEventListener("focusin",e=>{if(e.target.matches(".pn .pv"))e.target.select()});
+document.addEventListener("click",e=>{
+  if(!draft)return;const q=s=>e.target.closest(s);let b;
+  if(b=q("[data-pn-d]")){const el=b.closest(".pn"),inp=el.querySelector(".pv");const v=Math.max(0,(parseNums(inp.value)[0]||0)+ +b.dataset.pnD);inp.value=fmtN(v);panoPoe(el,v);return}
+  if(b=q("[data-pn-ir]")){panosD().cur=+b.dataset.pnIr;panoRedesenha();return}
+  if(!(b=q("[data-pn]")))return;const pn=panosD();
+  if(b.dataset.pn==="prox"){panoConta();pn.cur++;panoRedesenha();$("#pano-box").scrollIntoView({block:"start"})}
+  if(b.dataset.pn==="nao"){if(pn.n&&!confirm("Apagar as contagens dos panos desta visita?"))return;draft.panos={n:0,cur:0,na:true,v:{}};panoRedesenha()}
+  if(b.dataset.pn==="fiz"){draft.panos=null;for(const it of itensDraft())if(it.pano)delete draft.itens[it.k];panosD();panoRedesenha()}
+  if(b.dataset.pn==="del"){if(!confirm(`Apagar o pano ${pn.cur+1}?`))return;for(const k in pn.v){const a=Array.from({length:pn.n},(_,i)=>pn.v[k][i]||0);a.splice(pn.cur,1);pn.v[k]=a}
+    pn.n--;if(draft.pontos?.length>pn.cur)draft.pontos.splice(pn.cur,1);pn.cur=Math.max(0,Math.min(pn.cur,pn.n-1));panoRedesenha();const pb=$("#pontos-box");if(pb){pb.innerHTML=vPontosVisita(T(draft.talhaoId));bindCroqui()}}
+  if(b.dataset.pn==="add"){let n=$("#pn-novo").value.trim().replace(/\/m$/,"");if(!n){toast("Escreva o nome da praga.");return}n=n[0].toUpperCase()+n.slice(1)+"/m";
+    if(itensDraft().some(x=>x.pano&&norm(x.item)===norm(n))){toast("Essa praga já está no pano.");return}(draft.extras=draft.extras||[]).push({t:"p",n});panoRedesenha()}
+  if(b.dataset.pn==="folha"){(draft.extras=draft.extras||[]).push({t:"f"});render();document.querySelector('[data-k="f:tripes"]')?.scrollIntoView({block:"center"})}
+});
+const GRAUS=[["0","Não vi"],["Pouco","Pouco"],["Muito","Muito"],["N/A","N/A"]];
+const corGrau=(it,g)=>g==="0"?"Verde":g==="N/A"?"N/A":g==="Muito"||it.item==="Ferrugem-asiática"?"Vermelho":"Amarelo";
+function vDoencas(t){
+  const l=itensFor(t.cultura,draft.estadio).filter(x=>x.doenca);if(!l.length)return "";
+  const resto=DOENCAS_SOJA.filter(n=>!l.some(x=>x.item===n));
+  return `<div class="card" id="dz-box"><h3>Doenças</h3><div class="small muted">Sem toque conta como "não vi" (0).</div>
+   ${draft.avisoDoenca?`<div class="banner">Na visita copiada, as doenças estavam juntas. Marque de novo: ${esc(draft.avisoDoenca)}</div>`:""}
+   ${l.map(it=>{const d=draft.itens[it.k]||{},f=fichasDo(it.item,"Soja")[0],g=d.situacao==="N/A"&&d.manual?"N/A":d.resultado,r=f&&refs[f.key];return `<div class="dz" data-dk="${esc(it.k)}">
+     <div class="dl">${r?.url?`<button type="button" class="dimg" data-dz-ver aria-label="Ver a ficha de ${esc(it.item)}"><img src="${esc(r.url)}" alt="" loading="lazy"></button>`:""}<div><b>${esc(it.item)}</b><div class="small">${esc(f?.id||"")}</div></div></div>
+     <div class="seg" role="group" aria-label="${esc(it.item)}">${GRAUS.map(([v,n])=>`<button type="button" data-g="${v}" data-s="${corGrau(it,v)}" aria-pressed="${g===v}">${n}</button>`).join("")}</div>
+     <input class="d-obs" value="${esc(d.obs)}" placeholder="Observação (opcional)" aria-label="Observação sobre ${esc(it.item)}" ${d.obs||g==="Pouco"||g==="Muito"?"":"hidden"}>
+     ${f?vFicha(f,r?.url?"Foto, onde procurar e com o que confunde":"Onde procurar e com o que confunde"):""}</div>`}).join("")}
+   ${resto.length?`<label>Achou outra doença?<select id="dz-add"><option value="">Escolher…</option>${resto.map(n=>`<option>${esc(n)}</option>`).join("")}</select></label>`:""}</div>`;
+}
+function dzItem(el){const it=itensDraft().find(x=>x.k===el.dataset.dk);return it&&[it,draft.itens[it.k]=draft.itens[it.k]||{pilar:it.pilar,item:it.item,nivel:it.nivel,lim:null,obs:""}]}
+document.addEventListener("click",e=>{
+  if(!draft)return;const el=e.target.closest(".dz");if(!el)return;
+  if(e.target.closest("[data-dz-ver]")){const f=el.querySelector(".ficha");f.open=!f.open;return}
+  const b=e.target.closest("[data-g]");if(!b)return;const [it,o]=dzItem(el)||[];if(!it)return;const g=b.dataset.g;
+  Object.assign(o,{resultado:g==="N/A"?"":g,media:null,situacao:corGrau(it,g),manual:true});
+  el.querySelectorAll("[data-g]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  el.querySelector(".d-obs").hidden=!(o.obs||g==="Pouco"||g==="Muito");updGeral();
+});
+document.addEventListener("input",e=>{if(draft&&e.target.matches(".dz .d-obs")){const x=dzItem(e.target.closest(".dz"));if(x)x[1].obs=e.target.value}});
+document.addEventListener("change",e=>{if(draft&&e.target.id==="dz-add"&&e.target.value){(draft.extras=draft.extras||[]).push({t:"d",n:e.target.value});render()}});
+function vFicha(f,rot){
   const r=refs[f.key];
-  return `<details class="ficha" data-f="${f.key}"><summary><span class="ft">${esc(f.tipo)}</span> Ver exemplo: <b>${esc(f.n)}</b></summary>
+  return `<details class="ficha" data-f="${f.key}"><summary><span class="ft">${esc(f.tipo)}</span> ${rot?esc(rot):`Ver exemplo: <b>${esc(f.n)}</b>`}</summary>
    <div class="fb">
     ${r?.url?`<figure><img src="${esc(r.url)}" alt="Foto de referência: ${esc(f.n)}" loading="lazy"><figcaption>Fonte: ${esc(r.fonte||"não informada")}</figcaption></figure>`:`<div class="nofoto">Sem foto de referência ainda.</div>`}
     <div class="fx"><div><i>${esc(f.c)}</i></div>
@@ -1440,7 +1581,9 @@ function reportText(v){
   s+=`Cultura: ${t.cultura||""} ${t.cultivar||""}${t.semeadura?` · semeadura ${fmt(t.semeadura)}`:""}${dae!=null?` · ${dae} DAS`:""}\n`;
   s+=`Visita: ${fmt(v.data)} · Técnico: ${v.tecnico||""}\nEstádio médio: ${v.estadio}${v.chuva?` · Chuva desde a última visita: ${v.chuva} mm`:""}\n\n`;
   s+=`*SITUAÇÃO GERAL: ${ic[worst(v.itens)]} ${worst(v.itens).toUpperCase()}*\n`;
-  for(const p in by){s+=`\n*${p}*\n`;for(const i of by[p]){s+=`${ic[i.situacao||"N/A"]} ${i.item}: ${i.resultado||"—"}${medTxt(i)} · nível ${i.nivel}${i.obs?` — ${i.obs}`:""}\n`}}
+  for(const p in by){s+=`\n*${p}*\n`;const nada=i=>(i.pano||i.doenca)&&!i.obs&&(i.media===0||i.resultado==="0");const zs=by[p].filter(nada);
+    if(zs.length)s+=`🟢 Não encontrado: ${zs.map(i=>nomePano(i.item)).join(", ")}${p==="Pragas"&&parseNums(zs[0].resultado).length>1?` (${parseNums(zs[0].resultado).length} panos)`:""}\n`;
+    for(const i of by[p].filter(i=>!nada(i))){s+=`${ic[i.situacao||"N/A"]} ${i.item}: ${i.resultado||"—"}${medTxt(i)} · nível ${i.nivel}${i.obs?` — ${i.obs}`:""}\n`}}
   const prev=allVisitas().filter(x=>x.talhaoId===v.talhaoId&&x.id!==v.id&&(x.data||"")<(v.data||"")).sort((a,b)=>(b.data||"").localeCompare(a.data||""))[0];
   const apl=aplDo(v.talhaoId).filter(a=>a.data<=v.data&&(!prev||a.data>prev.data));
   if(apl.length)s+=`\n*APLICAÇÕES DESDE A ÚLTIMA VISITA*\n${apl.map(a=>`• ${fmt(a.data)}: ${a.produto} ${a.dose?a.dose+" "+a.unidade:""}${a.alvo?` (${a.alvo})`:""}`).join("\n")}\n`;
@@ -1539,6 +1682,7 @@ document.addEventListener("click",e=>{
     const lon=p.coords.longitude,lat=p.coords.latitude;
     draft.pontos=draft.pontos||[];while(draft.pontos.length<i)draft.pontos.push(null);
     draft.pontos[i]={x:+lon.toFixed(6),y:+lat.toFixed(6),prec:Math.round(p.coords.accuracy)};
+    if($("#pano-box")&&draft.panos&&!draft.panos.na&&i>=draft.panos.n){draft.panos.n=i+1;panoPinta()} // pano com local marcado foi feito
     if(per&&!dentro([lon,lat],per.rings))toast(`Pano ${i+1}: você está fora do perímetro do talhão. O local foi marcado mesmo assim.`);
     else toast(`Local do pano ${i+1} marcado (±${Math.round(p.coords.accuracy)} m).`);
     const box=$("#pontos-box");if(box){box.innerHTML=vPontosVisita(t);bindCroqui()}
@@ -1592,7 +1736,7 @@ function pdfVisitaHTML(v){
   const its=itensAvaliados(v);const per=perimDe(t);const ser=t.id?series(t):{};
   const prev=allVisitas().filter(x=>x.talhaoId===v.talhaoId&&x.id!==v.id&&(x.data||"")<(v.data||"")).sort((a,b)=>(b.data||"").localeCompare(a.data||""))[0];
   const apl=aplDo(v.talhaoId).filter(a=>a.data<=v.data&&(!prev||a.data>prev.data));
-  const graf=its.filter(i=>i.media!=null&&ser[i.item]?.length>=2).slice(0,4);
+  const graf=its.filter(i=>i.media!=null&&ser[serieNome(i.item)]?.length>=2).slice(0,4);
   return pdfCab("Relatório de visita",`${esc(t.produtor||"")} · ${esc(t.fazenda||"")} · <b>${esc(t.nome||"")}</b>`)+
   `<div class="pinfo"><span>Cultura: <b>${esc(t.cultura||"")} ${esc(t.cultivar||"")}</b></span><span>Área: <b>${esc(t.area||"—")} ha</b></span>
    <span>Semeadura: <b>${fmt(t.semeadura)}</b>${dae!=null?` (${dae} DAS)`:""}</span><span>Data da visita: <b>${fmt(v.data)}</b></span>
@@ -1602,7 +1746,7 @@ function pdfVisitaHTML(v){
   ${its.length?`<table><thead><tr><th>Grupo</th><th>Item</th><th>Resultado</th><th>Média</th><th>Nível de ação</th><th>Situação</th></tr></thead><tbody>${its.map(i=>{const n=parseNums(i.resultado).length;return `<tr><td>${esc(i.pilar)}</td><td>${esc(i.item)}${i.obs?`<br><i>${esc(i.obs)}</i>`:""}</td><td>${esc(i.resultado||"—")}</td><td>${i.media!=null?br2(i.media)+(n>1?` <small>(${n} amostras)</small>`:""):"—"}</td><td>${esc(i.nivel||"")}</td><td class="s" data-s="${esc(i.situacao||"N/A")}">${i.situacao&&i.situacao!=="N/A"?esc(i.situacao):"—"}</td></tr>`}).join("")}</tbody></table>`:`<p>Nenhum item avaliado.</p>`}
   ${per&&(v.pontos?.some(Boolean)||fotosNoCroqui(v).length)?(()=>{const ic=its.find(i=>i.media!=null&&limDe(t.cultura,v.estadio,i.item)&&parseNums(i.resultado).length>1);const lim=ic&&limDe(t.cultura,v.estadio,ic.item);const vals=ic?parseNums(ic.resultado):[];
     return `<div class="pbox"><h2>Pontos de amostragem</h2><div class="pfig">${croquiSVG(per,v.pontos,{fotos:fotosNoCroqui(v),...(ic?{cores:v.pontos.map((_,k)=>vals[k]!=null?suggest(vals[k],lim):null),rot:v.pontos.map((_,k)=>vals[k]!=null?fmtN(vals[k]):null)}:{})})}</div><small>Ponto N = pano/amostra N de cada item.${ic?` Cores e números: ${esc(ic.item)} (nível ${lim}).`:""}</small></div>`})():""}
-  ${graf.length?`<div class="pbox"><h2>Evolução no talhão</h2>${graf.map(i=>`<div class="pbox"><b>${esc(i.item)}</b><div class="pfig">${chartSVG(ser[i.item],i.item)}</div></div>`).join("")}</div>`:""}
+  ${graf.length?`<div class="pbox"><h2>Evolução no talhão</h2>${graf.map(i=>`<div class="pbox"><b>${esc(i.item)}</b><div class="pfig">${chartSVG(ser[serieNome(i.item)],serieNome(i.item))}</div></div>`).join("")}</div>`:""}
   ${apl.length?`<div class="pbox"><h2>Aplicações desde a última visita</h2><table><thead><tr><th>Data</th><th>Produto</th><th>Dose</th><th>Alvo</th></tr></thead><tbody>${apl.map(a=>`<tr><td>${fmt(a.data)}</td><td>${esc(a.produto||"")}</td><td>${esc(a.dose?a.dose+" "+(a.unidade||""):"")}</td><td>${esc(a.alvo||"")}</td></tr>`).join("")}</tbody></table></div>`:""}
   ${v.recomendacoes?`<div class="pbox"><h2>Recomendações</h2><div style="white-space:pre-wrap">${esc(v.recomendacoes)}</div></div>`:""}
   ${v.proxima?`<p><b>Próxima visita prevista:</b> ${fmt(v.proxima)}</p>`:""}
@@ -1671,8 +1815,8 @@ function vSemana(){
   const cnt=s=>sit.filter(x=>x.lv&&x.s===s).length;
   const sub=[];
   for(const t of ts){const h=allVisitas().filter(v=>v.talhaoId===t.id).sort((a,b)=>(b.data||"").localeCompare(a.data||""));if(h.length<2||h[0].data<ini)continue;
-    for(const i of h[0].itens||[]){if(i.media==null)continue;const o=(h[1].itens||[]).find(x=>x.item===i.item);const lim=limDe(t.cultura,h[0].estadio,i.item);
-      if(o&&o.media!=null&&i.media>o.media&&(!lim||i.media>=lim*.5))sub.push({t,i,o,lim})}}
+    for(const i of h[0].itens||[]){if(i.media==null)continue;const o=(h[1].itens||[]).find(x=>serieNome(x.item)===serieNome(i.item));const lim=limDe(t.cultura,h[0].estadio,i.item);
+      if(o&&o.media!=null&&i.media>o.media&&lim&&i.media>=lim*.5)sub.push({t,i,o,lim})}}
   const apl=allApl().filter(a=>ids.has(a.talhaoId)&&a.data>=ini&&a.data<=today()).sort((a,b)=>(b.data||"").localeCompare(a.data||""));
   const semSem=ts.filter(t=>!t.semeadura).length;
   const linha=(t,extra)=>`<button class="hist-b" data-open="${esc(t.id)}"><span><b>${esc(t.nome)}</b> <span class="small muted">· ${esc(t.fazenda)}</span></span>${extra}</button>`;
@@ -1794,17 +1938,17 @@ function fotosNoCroqui(v){return (v.fotos||[]).map((f,i)=>f.x!=null?{x:f.x,y:f.y
 function bind(){
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{sel=b.dataset.open;go("detalhe")});
   const f=$("#f-talhao"); if(f) f.onsubmit=saveTalhao;
-  const vt=$("#v-talhao"); if(vt) vt.onchange=()=>{draft.talhaoId=vt.value;draft.estadio="";draft.itens={};draft.copiadaDe=null;render()};
+  const vt=$("#v-talhao"); if(vt) vt.onchange=()=>{draft.talhaoId=vt.value;draft.estadio="";draft.itens={};draft.panos=null;draft.extras=[];draft.legado=false;draft.avisoDoenca=null;draft.copiadaDe=null;render()};
   const vd=$("#v-data"); if(vd) vd.onchange=()=>{draft.data=vd.value;render()};
   for(const [id,k] of [["v-tecnico","tecnico"],["v-chuva","chuva"],["v-rec","recomendacoes"],["v-proxima","proxima"]]){const el=$("#"+id);if(el)el.oninput=()=>draft[k]=el.value}
-  document.querySelectorAll("[data-est]").forEach(b=>b.onclick=()=>{draft.estadio=b.dataset.est;draft.itens={};render()});
+  document.querySelectorAll("[data-est]").forEach(b=>b.onclick=()=>{draft.estadio=b.dataset.est;draft.itens={};draft.legado=false;syncPanos();render()});
   const t=draft&&T(draft.talhaoId);
   document.querySelectorAll(".item").forEach(el=>{
     const k=el.dataset.k; const it=t&&itensFor(t.cultura,draft.estadio).find(x=>x.k===k); if(!it)return;
     const d=()=>draft.itens[k]=draft.itens[k]||{pilar:it.pilar,item:it.item,nivel:it.nivel,lim:it.lim};
     const res=el.querySelector(".i-res"), mv=el.querySelector(".mean"), pb=el.querySelector(".panos");
-    const upd=txt=>{const o=d();o.resultado=txt;const ns=parseNums(txt),m=mean(ns);o.media=it.lim?m:null;
-      if(it.lim){mv.hidden=m==null;mv.querySelector(".mv").textContent=m!=null?br2(m):"";const mn=mv.querySelector(".mn");if(mn)mn.textContent=ns.length;const sg=suggest(m,it.lim);if(sg&&(!o.manual||o.situacao==="N/A")){o.situacao=sg;o.manual=false;paint(el,sg)}}updGeral()};
+    const upd=txt=>{const o=d();o.resultado=txt;const ns=parseNums(txt),m=mean(ns);o.media=it.lim||it.conta?m:null;
+      if(it.lim||it.conta){mv.hidden=m==null;mv.querySelector(".mv").textContent=m!=null?br2(m):"";const mn=mv.querySelector(".mn");if(mn)mn.textContent=ns.length;const sg=suggest(m,it.lim);if(sg&&(!o.manual||o.situacao==="N/A")){o.situacao=sg;o.manual=false;paint(el,sg)}}updGeral()};
     if(res)res.oninput=()=>upd(res.value);
     if(pb)pb.oninput=()=>{const ins=[...pb.querySelectorAll(".i-pano")];
       upd(ins.map(x=>parseNums(x.value)[0]).filter(x=>x!=null).map(fmtN).join("; "));
@@ -1896,8 +2040,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-x]");if
 async function saveVisita(){
   const t=T(draft.talhaoId);
   const itens=itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};
-    if(zeroPadrao(it,d))return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:"0",media:it.lim?0:null,situacao:"Verde",obs:d.obs||""};
-    return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||"",...(d.calc?{calc:d.calc}:{})}});
+    const mk={...(it.pano?{pano:true}:{}),...(it.doenca?{doenca:true}:{}),...(it.extra?{extra:true}:{})};
+    if(zeroPadrao(it,d))return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:"0",media:it.lim||it.pano||it.conta?0:null,situacao:"Verde",obs:d.obs||"",...mk};
+    return {pilar:it.pilar,item:it.item,nivel:it.nivel,resultado:d.resultado||"",media:d.media??null,situacao:d.situacao||"N/A",obs:d.obs||"",...(d.calc?{calc:d.calc}:{}),...mk}});
   const ed=!!draft.editId;
   if(ed&&draft.filaQid&&syncing){toast("Aguarde terminar o envio e toque em Salvar de novo.");return}
   for(const f of draft.fotos||[])if(!f.carimbada){f.blob=await carimbar(f,t);f.carimbada=true}

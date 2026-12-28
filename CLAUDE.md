@@ -28,6 +28,7 @@ Página estática instalável (PWA), publicada pelo GitHub Pages a partir da rai
 | `_fonte/agrofit/build_agrofit.py` | Regera `agrofit.json` a partir do CSV oficial do MAPA. |
 | `_fonte/supabase/*.sql` | Migrações do banco, em ordem numérica. |
 | `_fonte/teste/teste.js` | Teste de ponta a ponta com Playwright e Supabase simulado. |
+| `_fonte/teste/teste_pano.js` | Teste do pano único e das doenças separadas (soja). |
 | `_fonte/teste/teste_painel.js` | Teste do painel do cliente (mesmo servidor, Supabase simulado). |
 
 ## Como alterar e publicar
@@ -80,6 +81,7 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 - **Mais perto de mim** (ordem `perto`): pega o GPS do celular (funciona sem sinal), guarda em `aa:pos` e mede a distância até a borda do perímetro de cada talhão (`distTalhao()`; 0 = "Você está dentro"). Talhões sem perímetro vão para o fim. O botão "Atualizar" pede posição nova; ao escolher a ordem, só pede GPS se a posição tiver mais de 5 min.
 - **Próxima visita:** `dueInfo()`. Sem visita e semeadura há 7 dias ou mais = "primeira visita pendente", com vencimento em semeadura + 7 dias.
 - **Amostras do pano-de-batida:** itens com limite numérico e método "pano" (`ehPano()`) mostram um campo por pano; ao preencher o último aparece outro. Os valores ficam em `resultado` separados por "; " (ex.: `1; 2; 0,5`) e `media` é a média deles. Os relatórios e o painel mostram "média X em N amostras" (`medTxt()`).
+- **Pano único e doenças separadas (só soja):** `itensFor()` troca os itens de pano e de doença do protocolo `P` pelos de `pragasPano()` (V4 a R6) e `DOENCAS_FASE`. Pano: contadores − e + por praga (`vPanoUnico()`), estado em `draft.panos` `{n, cur, na, v}`; `syncPanos()` leva para `draft.itens`, completando com 0 as pragas não marcadas (o valor N de cada praga é o pano N e o ponto N). Pano aberto e não tocado não conta; marcar o GPS conta. Doenças (`vDoencas()`): Não vi (`"0"`, Verde), Pouco (Amarelo), Muito (Vermelho), N/A; ferrugem com qualquer presença é Vermelho. Lagartas pequenas, tripes e pragas acrescentadas não têm nível: a média é gravada sem cor. Percevejos só têm nível de R3 a R6. Visita antiga (sem `pano`/`doenca` nos itens) é editada no formulário antigo (`draft.legado`). `serieNome()` mantém os percevejos antigos no mesmo gráfico. Milho e feijão seguem como antes.
 - **Zero padrão:** ao salvar, itens de Pragas e Doenças sem valor e sem escolha manual são gravados como `resultado "0"`, `media 0` (se houver limite) e `Verde` (`zeroPadrao()`). Tocar em N/A mantém o item não avaliado; na edição, um N/A já gravado continua N/A. As 24 visitas de 15 e 16/12/2026 (anteriores à regra) foram convertidas no banco da mesma forma; os itens convertidos têm `zeroAuto: true`. O selo do talhão mostra "visitada" (não "sem visita") quando há visita sem item avaliado.
 - **Fotos da visita:** botão "Tirar foto" (`capture="environment"`, câmera direta) e "Da galeria"; o × remove a foto do rascunho.
 - **Aplicação:** "+ Adicionar outro produto à calda" guarda o produto em `aplDraft.itens`; ao salvar, cada produto vira um registro (ver formato de `aplicacoes`).
@@ -117,7 +119,7 @@ O teste faz login, cadastra um talhão, corta o sinal, reabre o app, registra um
 
 ### Formatos dos registros (campo `dados`)
 - **talhoes:** `produtor, fazenda, nome, area, cultura (Soja|Milho|Feijão), safra, cultivar, semeadura (AAAA-MM-DD), tecnologia, sistema (Sequeiro|Pivô), perimetro (JSON em texto: {nome, rings:[[[lon,lat],...]]}), fechamento, criado, atualizado`
-- **visitas:** `talhaoId, data, estadio, tecnico, chuva, itens[{pilar,item,nivel,resultado,media,situacao,obs,calc?}], recomendacoes, proxima, fotos[{id,url,x?,y?,prec?,quando?}], pontos[{x:lon,y:lat,prec?}], cultura, criado, editado?`
+- **visitas:** `talhaoId, data, estadio, tecnico, chuva, itens[{pilar,item,nivel,resultado,media,situacao,obs,calc?,pano?,doenca?,extra?}], recomendacoes, proxima, fotos[{id,url,x?,y?,prec?,quando?}], pontos[{x:lon,y:lat,prec?}], cultura, criado, editado?`
 - **aplicacoes:** `talhaoId, data, tipo, alvo, alvoCient, produto, registro, ingrediente, tox, amb, dose, unidade, grupo, grupoAuto, volume, vento, temp, ur, receituario, obs, semRegistro, estadio, cultura, calda?, caldaN?, criado`
   - Um registro por produto. Uma calda com vários produtos vira vários registros com o mesmo `calda` (`c-…`) e `caldaN` = número de produtos; volume, clima, receituário e observação se repetem em todos. Registro sem `calda` é aplicação de um produto só.
   - A rotação (`rotacao()`) junta os grupos dos registros da mesma calda e conta a calda como uma aplicação.
