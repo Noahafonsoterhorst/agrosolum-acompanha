@@ -15,6 +15,7 @@ async function mock(route) {
   const h = { "content-type": "application/json", "access-control-allow-origin": "*" };
   if (u.pathname === "/auth/v1/token") return route.fulfill({ status: 200, headers: h, body: JSON.stringify(token()) });
   if (u.pathname === "/auth/v1/user") return route.fulfill({ status: 200, headers: h, body: JSON.stringify(user) });
+  if (u.pathname.startsWith("/storage/v1/")) return route.fulfill({ status: 200, headers: h, body: JSON.stringify({ Key: "k", path: "k", Id: "1" }) });
   if (u.pathname === "/rest/v1/acomp_docs") {
     if (m === "GET") { const gt = (u.searchParams.get("updated_at") || "gt.1970").slice(3); const rows = banco.filter(r => r.updated_at > gt).sort((a, b) => a.updated_at.localeCompare(b.updated_at)); return route.fulfill({ status: 200, headers: h, body: JSON.stringify(rows) }); }
     if (m === "POST") { const body = JSON.parse(req.postData()); for (const r of [].concat(body)) { const i = banco.findIndex(x => x.colecao === r.colecao && x.id === r.id); const row = { ...r, updated_at: new Date(++relogio).toISOString() }; if (i >= 0) banco[i] = row; else banco.push(row); } return route.fulfill({ status: 201, headers: h, body: "" }); }
@@ -97,6 +98,19 @@ async function mock(route) {
   for (const e of await p.evaluate(() => Object.keys(P.Soja.estadios))) { await abre("SOJA 2", e); if (await p.locator("#v-save").count() !== 1) ok("abre " + e, false) }
   await abre("MILHO 1", "V8–V12").catch(() => {}); ok("milho sem pano único", await p.locator("#pano-box,#dz-box").count() === 0);
   const larg = async () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth); await abre("SOJA 1", "Vn–R1"); await p.setViewportSize({ width: 340, height: 700 }); ok("cabe em 340 px", await larg());
+  // 7b. toque duplo em Salvar, com fotos (o carimbo demora): uma visita só
+  await p.setViewportSize({ width: 400, height: 820 }); await abre("SOJA 1", "R1–R2");
+  await p.evaluate(async () => { const c = document.createElement("canvas"); c.width = 1600; c.height = 1200; c.getContext("2d").fillRect(0, 0, 900, 900); const bl = await new Promise(r => c.toBlob(r, "image/jpeg")); for (let i = 0; i < 3; i++) draft.fotos.push({ blob: bl, orig: bl, url: URL.createObjectURL(bl), quando: Date.now(), semGeo: true }) });
+  const antes = await p.evaluate(() => allVisitas().length);
+  const travou = await p.evaluate(() => { const s = document.querySelector("#v-save"); s.click(); const t = s.disabled; s.disabled = false; s.click(); saveVisita(); return t });
+  await p.waitForFunction(() => draft === null, null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1500); // a sobra de tempo deixa aparecer a visita repetida
+  ok("Salvar trava no primeiro toque", travou, travou);
+  ok("toque duplo grava uma visita só", await p.evaluate(() => allVisitas().length) === antes + 1, [antes, await p.evaluate(() => allVisitas().length)]);
+  ok("a visita guarda as 3 fotos", await p.evaluate(() => fila.filter(q => q.id === viewVisita).map(q => q.blobs.length).join()) === "3");
+  // falha ao guardar: o botão volta e dá para salvar de novo
+  await abre("SOJA 1", "R1–R2"); await p.evaluate(() => { window._fp = filaPut; filaPut = async () => false }); await p.click("#v-save"); await p.waitForTimeout(400);
+  ok("falha libera o botão", await p.locator("#v-save").isEnabled() && (await p.textContent("#v-save")) === "Salvar visita");
+  await p.evaluate(() => { filaPut = window._fp }); await salva(); ok("salva na segunda tentativa", await p.evaluate(() => allVisitas().length) === antes + 2);
   // 8. volta o sinal
   await ctx.setOffline(false); semSinal = false; await p.evaluate(() => window.dispatchEvent(new Event("online"))); await p.waitForTimeout(3000);
   ok("tudo enviado", (await p.evaluate(() => fila.length)) === 0 && banco.filter(r => r.colecao === "visitas").length >= 6, banco.length);

@@ -2037,7 +2037,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-old]");
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ph-x]");if(!b||!draft)return;
   const i=+b.dataset.phX,f=draft.fotos[i];if(!f)return;if(!confirm("Remover esta foto da visita?"))return;
   try{URL.revokeObjectURL(f.url)}catch{}draft.fotos.splice(i,1);const ph=$("#ph");if(ph)ph.innerHTML=fotosHtml()});
+let salvandoVisita=false;
+// trava já no primeiro toque: carimbar as fotos demora, e um segundo toque gravava a visita de novo
 async function saveVisita(){
+  if(salvandoVisita)return;salvandoVisita=true;
+  const b=$("#v-save"),rot=b?.textContent;if(b){b.disabled=true;b.textContent="Salvando…"}
+  try{await gravarVisita()}
+  finally{salvandoVisita=false;if(b){b.disabled=false;b.textContent=rot}}
+}
+async function gravarVisita(){
   const t=T(draft.talhaoId);
   const itens=itensFor(t.cultura,draft.estadio).map(it=>{const d=draft.itens[it.k]||{};
     const mk={...(it.pano?{pano:true}:{}),...(it.doenca?{doenca:true}:{}),...(it.extra?{extra:true}:{})};
@@ -2048,9 +2056,8 @@ async function saveVisita(){
   for(const f of draft.fotos||[])if(!f.carimbada){f.blob=await carimbar(f,t);f.carimbada=true}
   const id=draft.editId||"v-"+uid();const agora=new Date().toISOString();
   const dados={talhaoId:t.id,data:draft.data,estadio:draft.estadio,tecnico:draft.tecnico,chuva:draft.chuva,itens,recomendacoes:draft.recomendacoes,proxima:draft.proxima,fotos:ed?(draft.fotosOld||[]).map(f=>({id:f.id,url:f.url,...geoDe(f)})):[],pontos:draft.pontos||[],cultura:t.cultura,criado:ed&&draft.criado?draft.criado:agora,...(ed?{editado:agora}:{})};
-  $("#v-save").disabled=true;
   const okLocal=await filaPut({qid:"q-"+uid(),tipo:"visita",id,dados,blobs:draft.fotos.map(f=>f.blob),geo:draft.fotos.map(f=>({...(f.geo||{}),quando:f.quando?new Date(f.quando).toISOString():null})),enviadas:0,criado:agora});
-  if(!okLocal){$("#v-save").disabled=false;toast("Não foi possível guardar no celular. Tire menos fotos ou libere espaço.");return}
+  if(!okLocal){toast("Não foi possível guardar no celular. Tire menos fotos ou libere espaço.");return}
   if(ed&&draft.filaQid)for(const qid of draft.filaQid)await filaDel(qid); // a versão antiga, ainda não enviada, sai da fila
   LS.set("tecnico",draft.tecnico);
   await loadFila();viewVisita=id;sel=t.id;draft=null;
